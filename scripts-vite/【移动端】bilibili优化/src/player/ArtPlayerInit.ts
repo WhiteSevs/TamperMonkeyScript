@@ -3,27 +3,38 @@ import { Panel } from "@components/setting/panel";
 import Artplayer from "artplayer";
 import { unsafeWindow } from "ViteGM";
 
-type ScreenOrientationWithLock = ScreenOrientation & {
-  lock?: (orientation: "landscape" | "portrait" | string) => Promise<void>;
-  unlock?: () => void;
+/**
+ * 播放时自动进入全屏
+ */
+const autoPlayVideoFullScreen = (art: Artplayer) => {
+  art.once("video:play", () => {
+    if (!Panel.getValue("bili-video-playerAutoPlayVideoFullScreen")) {
+      return;
+    }
+    if (art.fullscreen || art.fullscreenWeb) {
+      return;
+    }
+    log.info("自动进入全屏");
+    const onFullscreenError = () => {
+      log.warn("未成功进入全屏，需要用户交互操作，使用网页全屏代替");
+      art.fullscreenWeb = true;
+    };
+    const cleanupFullscreenError = (state: boolean) => {
+      if (state) {
+        art.off("fullscreenError", onFullscreenError);
+        art.off("fullscreen", cleanupFullscreenError);
+      }
+    };
+    art.once("fullscreenError", onFullscreenError);
+    art.on("fullscreen", cleanupFullscreenError);
+    art.fullscreen = true;
+  });
 };
 
 /**
- * artplayer初始化后调用
+ * 全屏/网页全屏自动旋转横屏
  */
-export const ArtPlayerInit = (art: Artplayer) => {
-  if (import.meta.hot) {
-    Reflect.set(unsafeWindow, "art", art);
-  }
-  art.on("video:seeked", () => {
-    if (!art.playing) {
-      // 检测封面是否还显示
-      // 隐藏封面
-      art.template.$poster.style.display = "none";
-    }
-  });
-
-  // 全屏自动旋转屏幕
+const webFullscreenAutoRotate = (art: Artplayer) => {
   const isEnableAutoOrientation = () => {
     return Boolean(Panel.getValue("bili-video-playerAutoOrientation", true));
   };
@@ -34,18 +45,13 @@ export const ArtPlayerInit = (art: Artplayer) => {
     const videoWidth = $video.videoWidth || 0;
     const videoHeight = $video.videoHeight || 0;
     if (!videoWidth || !videoHeight) return false;
-    // 判断视频比例，宽高比大于1.3则视作横屏，避免近似方形视频被误旋转
+    // 判断视频比例，宽高比大于1.3则视作横屏，避免近似方形或竖屏视频被误旋转
     return videoWidth / videoHeight > 1.3;
   };
 
-  const getScreenOrientation = (): ScreenOrientationWithLock | undefined => {
-    return typeof screen !== "undefined" ? (screen.orientation as ScreenOrientationWithLock) : void 0;
-  };
-
   const lockLandscapeIfNeeded = () => {
-    if (!isEnableAutoOrientation()) return;
-    if (!isLandscapeVideo()) return;
-    const orientation = getScreenOrientation();
+    if (!isEnableAutoOrientation() || !isLandscapeVideo()) return;
+    const orientation = typeof screen !== "undefined" ? screen.orientation : void 0;
     if (typeof orientation?.lock === "function") {
       orientation
         .lock("landscape")
@@ -60,7 +66,7 @@ export const ArtPlayerInit = (art: Artplayer) => {
 
   const unlockOrientation = () => {
     try {
-      const orientation = getScreenOrientation();
+      const orientation = typeof screen !== "undefined" ? screen.orientation : void 0;
       if (typeof orientation?.unlock === "function") {
         orientation.unlock();
       }
@@ -69,38 +75,84 @@ export const ArtPlayerInit = (art: Artplayer) => {
     }
   };
 
-  // 网页全屏CSS旋转兜底处理
-  const rotateWebFullscreenIfNeeded = (state: boolean) => {
+  let syncTimer1: number | undefined = void 0;
+  let syncTimer2: number | undefined = void 0;
+  const clearSyncTimers = () => {
+    if (syncTimer1 !== void 0) {
+      clearTimeout(syncTimer1);
+      syncTimer1 = void 0;
+    }
+    if (syncTimer2 !== void 0) {
+      clearTimeout(syncTimer2);
+      syncTimer2 = void 0;
+    }
+  };
+
+  const clearWebRotate = () => {
     const $player = art.template?.$player;
     if (!$player) return;
-    const autoOrientationTime = Artplayer.AUTO_ORIENTATION_TIME || 200;
-    if (state) {
-      if (!isEnableAutoOrientation() || !isLandscapeVideo()) return;
-      setTimeout(() => {
-        if (!art.fullscreenWeb) return;
-        const curW = document.documentElement.clientWidth;
-        const curH = document.documentElement.clientHeight;
-        if (curW < curH && !$player.classList.contains("art-auto-orientation")) {
-          $player.style.width = `${curH}px`;
-          $player.style.height = `${curW}px`;
-          $player.style.transformOrigin = "0 0";
-          $player.style.transform = `rotate(90deg) translate(0, -${curW}px)`;
+    if ($player.classList.contains("art-auto-orientation")) {
+      $player.style.width = art.fullscreenWeb ? "100%" : "";
+      $player.style.height = art.fullscreenWeb ? "100%" : "";
+      $player.style.transformOrigin = "";
+      $player.style.transform = "";
+      $player.classList.remove("art-auto-orientation");
+      Reflect.set(art, "isRotate", false);
+      art.emit("resize");
+    }
+  };
+
+  // 根据当前视口尺寸动态同步网页全屏旋转状态（兼容手机开启系统自动旋转时的横竖屏切换）
+  const syncWebFullscreenRotate = () => {
+    const $player = art.template?.$player;
+    if (!$player) return;
+    if (!art.fullscreenWeb || !isEnableAutoOrientation() || !isLandscapeVideo()) {
+      clearWebRotate();
+      return;
+    }
+    const curW = document.documentElement.clientWidth;
+    const curH = document.documentElement.clientHeight;
+    if (!curW || !curH) return;
+
+    if (curW < curH) {
+      // 视口处于竖屏：应用或同步刷新 CSS 90° 旋转尺寸
+      const targetWidth = `${curH}px`;
+      const targetHeight = `${curW}px`;
+      const targetTransform = `rotate(90deg) translate(0, -${curW}px)`;
+      const isRotated = $player.classList.contains("art-auto-orientation");
+      if (
+        !isRotated ||
+        $player.style.width !== targetWidth ||
+        $player.style.height !== targetHeight ||
+        $player.style.transform !== targetTransform
+      ) {
+        $player.style.width = targetWidth;
+        $player.style.height = targetHeight;
+        $player.style.transformOrigin = "0 0";
+        $player.style.transform = targetTransform;
+        if (!isRotated) {
           $player.classList.add("art-auto-orientation");
-          Reflect.set(art, "isRotate", true);
-          art.emit("resize");
         }
-      }, autoOrientationTime);
-    } else {
-      if ($player.classList.contains("art-auto-orientation")) {
-        $player.style.width = "";
-        $player.style.height = "";
-        $player.style.transformOrigin = "";
-        $player.style.transform = "";
-        $player.classList.remove("art-auto-orientation");
-        Reflect.set(art, "isRotate", false);
+        Reflect.set(art, "isRotate", true);
         art.emit("resize");
       }
+    } else {
+      // 视口已处于横屏（如用户未锁方向并横握手机）：卸除 CSS 旋转，由系统横屏视口自然铺满
+      clearWebRotate();
     }
+  };
+
+  const scheduleWebFullscreenSync = () => {
+    if (!art.fullscreenWeb) return;
+    clearSyncTimers();
+    syncWebFullscreenRotate();
+    // 移动端转屏动画期间 clientWidth/clientHeight 可能滞后更新，延时兜底同步
+    syncTimer1 = window.setTimeout(() => {
+      syncWebFullscreenRotate();
+    }, 100);
+    syncTimer2 = window.setTimeout(() => {
+      syncWebFullscreenRotate();
+    }, 300);
   };
 
   // 1. 监听系统全屏事件
@@ -120,26 +172,63 @@ export const ArtPlayerInit = (art: Artplayer) => {
 
   // 2. 监听网页全屏事件
   art.on("fullscreenWeb", (state) => {
-    rotateWebFullscreenIfNeeded(state);
+    clearSyncTimers();
+    if (state) {
+      const autoOrientationTime = Artplayer.AUTO_ORIENTATION_TIME || 200;
+      syncTimer1 = window.setTimeout(() => {
+        syncWebFullscreenRotate();
+      }, autoOrientationTime);
+    } else {
+      clearWebRotate();
+    }
   });
 
-  // 3. 监听视频元数据加载完成（处理全屏状态下连播/切换分集时新视频比例变化的情况）
+  // 3. 监听视口尺寸与屏幕方向变化，解决手机未开启方向锁定时主动旋转屏幕导致布局错乱的问题
+  art.on("window:resize", () => {
+    if (art.fullscreenWeb) {
+      syncWebFullscreenRotate();
+    }
+  });
+  art.on("window:orientationchange", scheduleWebFullscreenSync);
+  if (typeof screen !== "undefined" && screen.orientation) {
+    art.events.proxy(screen.orientation, "change", scheduleWebFullscreenSync);
+  }
+
+  // 4. 监听视频元数据加载完成（处理全屏状态下连播/切换分集时新视频比例变化的情况）
   art.on("video:loadedmetadata", () => {
     if (art.fullscreen) {
       if (isEnableAutoOrientation() && isLandscapeVideo()) {
         lockLandscapeIfNeeded();
       } else {
-        // 切换到竖屏视频或关闭自动旋转时解除横屏锁定
         unlockOrientation();
       }
     }
     if (art.fullscreenWeb) {
-      rotateWebFullscreenIfNeeded(isEnableAutoOrientation() && isLandscapeVideo());
+      syncWebFullscreenRotate();
     }
   });
 
-  // 4. 播放器销毁时确保解除屏幕方向锁定
+  // 5. 播放器销毁时清理定时器并确保解除屏幕方向锁定
   art.on("destroy", () => {
+    clearSyncTimers();
     unlockOrientation();
   });
+};
+
+/**
+ * artplayer初始化后调用
+ */
+export const ArtPlayerInit = (art: Artplayer) => {
+  if (import.meta.hot) {
+    Reflect.set(unsafeWindow, "art", art);
+  }
+  art.on("video:seeked", () => {
+    if (!art.playing) {
+      // 检测封面是否还显示
+      // 隐藏封面
+      art.template.$poster.style.display = "none";
+    }
+  });
+  autoPlayVideoFullScreen(art);
+  webFullscreenAutoRotate(art);
 };
