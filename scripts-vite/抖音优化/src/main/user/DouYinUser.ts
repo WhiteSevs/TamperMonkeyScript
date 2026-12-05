@@ -5,6 +5,7 @@ import { ReactUtils } from "@components/utils/ReactUtils";
 import Qmsg from "qmsg";
 import blockCSS from "./css/block.css?raw";
 import { DouYinUserBlock } from "./block/DouYinUserBlock";
+import { DouYinUserMusic } from "./DouYinUserMusic";
 
 export const DouYinUser = {
   init() {
@@ -13,6 +14,9 @@ export const DouYinUser = {
     DOMUtils.onReady(() => {
       Panel.execMenu("dy-user-addShowUserUID", () => {
         return this.addShowUserUID();
+      });
+      Panel.execMenuOnce("dy-user-music-download", () => {
+        return DouYinUserMusic.init();
       });
     });
   },
