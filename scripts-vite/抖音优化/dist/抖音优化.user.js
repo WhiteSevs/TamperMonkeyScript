@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         抖音优化
 // @namespace    https://github.com/WhiteSevs/TamperMonkeyScript
-// @version      2026.11.27
+// @version      2026.12.7
 // @author       WhiteSevs
-// @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、手机模式、自定义视频和评论区背景色等
+// @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度（支持自动降档）、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、手机模式、自定义视频和评论区背景色、收藏音乐下载等
 // @license      GPL-3.0-only
 // @icon         data:image/png;base64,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
 // @supportURL   https://github.com/WhiteSevs/TamperMonkeyScript/issues
@@ -2204,6 +2204,186 @@
       return ttwidMatcher[1];
     },
   };
+  var MIN_REQUESTS = 3;
+  var CHUNK_ID = "douyin_optimization_edge_hevc";
+  var initializedQueues = new WeakSet();
+  function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  function maskStringsAndComments(source) {
+    return source.replace(
+      /\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g,
+      (match) => " ".repeat(match.length)
+    );
+  }
+  function parseRawModuleId(source, start, end) {
+    const match = source
+      .slice(start, end)
+      .trim()
+      .match(/^(?:["']([\w$-]+)["']|(\d+))$/);
+    return match ? (match[1] ?? match[2]) : null;
+  }
+  function hasMinRequestCompare(code, exprPattern) {
+    const forward = new RegExp(`(?:${exprPattern})\\s*<\\s*3(?![.\\d\\w$])`);
+    const reverse = new RegExp(`(?<![.\\d\\w$])3\\s*>\\s*(?:${exprPattern})`);
+    return forward.test(code) || reverse.test(code);
+  }
+  function resolvePlayOrderTarget(source) {
+    const headerMatch = source
+      .trimStart()
+      .match(/^(?:function(?:\s+[\w$]+)?\s*\(|\()\s*[\w$]+\s*,\s*[\w$]+\s*,\s*([\w$]+)\s*\)/);
+    if (!headerMatch) return null;
+    const reqVarRaw = headerMatch[1];
+    const reqVar = escapeRegExp(reqVarRaw);
+    const code = maskStringsAndComments(source);
+    const targets = new Map();
+    const recordIfCompared = (moduleId, exportKey, callPattern) => {
+      if (hasMinRequestCompare(code, callPattern)) {
+        targets.set(`${moduleId}\0${exportKey}`, {
+          moduleId,
+          exportKey,
+        });
+        return;
+      }
+      const assignRe = new RegExp(`\\b([A-Za-z_$][\\w$]*)\\s*=\\s*(?:${callPattern})`, "g");
+      for (const m of code.matchAll(assignRe))
+        if (hasMinRequestCompare(code, `\\b${escapeRegExp(m[1])}\\b`))
+          targets.set(`${moduleId}\0${exportKey}`, {
+            moduleId,
+            exportKey,
+          });
+    };
+    const bindRe = new RegExp(`\\b([A-Za-z_$][\\w$]*)\\s*=\\s*${reqVar}\\(([^()]+)\\)`, "g");
+    for (const bm of code.matchAll(bindRe)) {
+      const argStart = bm.index + bm[0].indexOf("(") + 1;
+      const depId = parseRawModuleId(source, argStart, argStart + bm[2].length);
+      if (!depId) continue;
+      const depVar = escapeRegExp(bm[1]);
+      const callRe = new RegExp(
+        `(?:\\b${depVar}\\.([A-Za-z_$][\\w$]*)|\\(0,\\s*${depVar}\\.([A-Za-z_$][\\w$]*)\\))\\(\\s*\\)`,
+        "g"
+      );
+      const seen = new Set();
+      for (const cm of code.matchAll(callRe)) {
+        const exportKey = cm[1] ?? cm[2];
+        if (!exportKey || seen.has(exportKey)) continue;
+        seen.add(exportKey);
+        const key = escapeRegExp(exportKey);
+        recordIfCompared(depId, exportKey, `\\b${depVar}\\.${key}\\(\\s*\\)|\\(0,\\s*${depVar}\\.${key}\\)\\(\\s*\\)`);
+      }
+    }
+    const directRe = new RegExp(
+      `(?:${reqVar}\\(([^()]+)\\)\\.([A-Za-z_$][\\w$]*)|\\(0,\\s*${reqVar}\\(([^()]+)\\)\\.([A-Za-z_$][\\w$]*)\\))\\(\\s*\\)`,
+      "g"
+    );
+    const seenDirect = new Set();
+    for (const dm of code.matchAll(directRe)) {
+      const argText = dm[1] ?? dm[3];
+      const exportKey = dm[2] ?? dm[4];
+      if (!argText || !exportKey) continue;
+      const argStart = dm.index + dm[0].indexOf(`${reqVarRaw}(`) + reqVarRaw.length + 1;
+      const depId = parseRawModuleId(source, argStart, argStart + argText.length);
+      if (!depId || seenDirect.has(`${depId}\0${exportKey}`)) continue;
+      seenDirect.add(`${depId}\0${exportKey}`);
+      const arg = escapeRegExp(argText);
+      const key = escapeRegExp(exportKey);
+      recordIfCompared(
+        depId,
+        exportKey,
+        `${reqVar}\\(${arg}\\)\\.${key}\\(\\s*\\)|\\(0,\\s*${reqVar}\\(${arg}\\)\\.${key}\\)\\(\\s*\\)`
+      );
+    }
+    return targets.size === 1 ? (targets.values().next().value ?? null) : null;
+  }
+  function canProxyOverride(obj, prop) {
+    const desc = Object.getOwnPropertyDescriptor(obj, prop);
+    if (!desc || desc.configurable) return true;
+    return "get" in desc ? desc.get !== void 0 : Boolean(desc.writable);
+  }
+  function hookEdgeHevcWarmup(page) {
+    if (page.location.hostname !== "www.douyin.com" && page.location.hostname !== "douyin.com") return;
+    const edgeMajor = page.navigator.userAgent.match(/\bEdg\/(\d+)/)?.[1];
+    if (edgeMajor == null || Number(edgeMajor) < 124) return;
+    const queue = (page.webpackChunkdouyin_web ??= []);
+    if (!Array.isArray(queue) || initializedQueues.has(queue)) return;
+    initializedQueues.add(queue);
+    let warnReported = false;
+    function passedHevcProbe() {
+      try {
+        const raw = page.localStorage.getItem("IS_SUPPORT_HEVC_TEST_1");
+        if (!raw) return false;
+        const result = JSON.parse(raw);
+        return result?.has_detect === true && result?.is_support === true && result?.pure_support === true;
+      } catch {
+        if (!warnReported) {
+          warnReported = true;
+          log.warn("无法读取抖音的 HEVC 检测结果，沿用原降档策略");
+        }
+        return false;
+      }
+    }
+    let reported = false;
+    const wrappedByOriginal = new WeakMap();
+    const wrappedSet = new WeakSet();
+    function wrapFactory(candidate) {
+      if (typeof candidate !== "function" || candidate.length < 3) return candidate;
+      const factory = candidate;
+      if (wrappedSet.has(factory)) return factory;
+      const cached = wrappedByOriginal.get(factory);
+      if (cached) return cached;
+      const source = Function.prototype.toString.call(factory);
+      if (!source.includes("IsSupportHevc") || !source.includes("FrameInfoList")) return factory;
+      const target = resolvePlayOrderTarget(source);
+      if (!target) return factory;
+      const wrapped = function (module, exports, require) {
+        const requireForGate = new Proxy(require, {
+          apply(reqTarget, self, args) {
+            const value = Reflect.apply(reqTarget, self, args);
+            if (
+              String(args[0]) !== target.moduleId ||
+              value === null ||
+              typeof value !== "object" ||
+              !(target.exportKey in value)
+            )
+              return value;
+            return new Proxy(value, {
+              get(targetObj, prop) {
+                const original = Reflect.get(targetObj, prop, targetObj);
+                if (prop !== target.exportKey || typeof original !== "function" || !canProxyOverride(targetObj, prop))
+                  return original;
+                return function () {
+                  const count = Reflect.apply(original, targetObj, []);
+                  if (typeof count !== "number" || count >= MIN_REQUESTS || !passedHevcProbe()) return count;
+                  if (!reported) {
+                    reported = true;
+                    log.info("Edge 已通过抖音的 HEVC 检测，跳过冷启动预热降档");
+                  }
+                  return MIN_REQUESTS;
+                };
+              },
+            });
+          },
+        });
+        return Reflect.apply(factory, this, [module, exports, requireForGate]);
+      };
+      wrappedByOriginal.set(factory, wrapped);
+      wrappedSet.add(wrapped);
+      return wrapped;
+    }
+    const install = (require) => {
+      const factories = require.m;
+      if (!factories || typeof factories !== "object") return;
+      for (const id of Object.keys(factories)) factories[id] = wrapFactory(factories[id]);
+      require.m = new Proxy(factories, {
+        set(target, key, value) {
+          return Reflect.set(target, key, typeof key === "string" ? wrapFactory(value) : value);
+        },
+      });
+    };
+    const entry = [[CHUNK_ID], {}, install];
+    if (Object.hasOwn(queue, "push")) queue.push(entry);
+    else queue.unshift(entry);
+  }
   var DouYinNetWorkHook = {
     __ajaxHooker: null,
     get ajaxHooker() {
@@ -2245,6 +2425,7 @@
     },
     hookVideoQuality() {
       log.info(`篡改显示视频清晰度，让其显示最高清晰度`);
+      hookEdgeHevcWarmup(_unsafeWindow);
       const FAKE_RENDERER = "NVIDIA GeForce RTX 4080/PCIe/SSE2";
       const FAKE_VENDOR = "NVIDIA Corporation";
       if (_unsafeWindow.MediaCapabilities && _unsafeWindow.MediaCapabilities.prototype.decodingInfo) {
@@ -10163,7 +10344,11 @@
       Panel.execMenuOnce("dy-video-disableRightToolbarTransform", () => {
         return this.disableRightToolbarTransform();
       });
-      DouYinVideoPlayer.chooseQuality(Panel.getValue("chooseVideoDefinition"));
+      Panel.exec(
+        "chooseVideoDefinition",
+        ({ value }) => this.chooseQuality(value),
+        ([key]) => Number(Panel.getValue(key)) !== -999
+      );
       Panel.execMenuOnce("dy-video-object-fit", (option) => {
         return this.objectFit(option.value);
       });
@@ -10179,7 +10364,6 @@
         return this.playerCollectShowScroll();
       });
       domUtils.onReady(() => {
-        DouYinVideoPlayer.chooseQuality(Panel.getValue("chooseVideoDefinition"));
         Panel.execMenuOnce("dy-video-waitToRemovePauseDialog", () => {
           return this.waitToRemovePauseDialog();
         });
@@ -10348,211 +10532,118 @@
         }
       ).off;
     },
-    chooseQuality(mode = 0) {
-      log.info("选择视频清晰度: " + mode);
-      const QualitySessionKey = "MANUAL_SWITCH";
-      const choose = [
-        {
-          done: 1,
-          gearClarity: "20",
-          qualityType: 72,
-          gearName: "超清 4K",
-          gearType: -2,
-          clarityReal: [
-            "adapt_lowest_4_1",
-            "normal_1080_0",
-            "adapt_lowest_1440_1",
-            "low_720_0",
-            "normal_720_0",
-            "low_540_0",
-            "normal_540_0",
-            "adapt_lowest_1080_1",
-            "lower_540_0",
-            "adapt_low_540_0",
-            "720_2_1",
-            "540_2_1",
-            "540_3_1",
-          ],
-        },
-        {
-          done: 1,
-          gearClarity: "10",
-          qualityType: 7,
-          gearName: "超清 2K",
-          gearType: -1,
-          clarityReal: [
-            "adapt_lowest_4_1",
-            "normal_1080_0",
-            "adapt_lowest_1440_1",
-            "low_720_0",
-            "normal_720_0",
-            "low_540_0",
-            "normal_540_0",
-            "adapt_lowest_1080_1",
-            "lower_540_0",
-            "adapt_low_540_0",
-            "720_2_1",
-            "540_2_1",
-            "540_3_1",
-          ],
-        },
-        {
-          done: 1,
-          gearClarity: "5",
-          gearName: "高清 1080P",
-          gearType: 1,
-          clarityReal: [
-            "normal_1080_0",
-            "normal_1080_0",
-            "normal_720_0",
-            "low_720_0",
-            "normal_540_0",
-            "low_720_0",
-            "low_540_0",
-            "low_540_0",
-            "lower_540_0",
-            "adapt_low_540_0",
-            "adapt_low_540_0",
-            "adapt_lowest_1080_1",
-            "720_2_1",
-            "720_2_1",
-            "720_3_1",
-            "540_2_1",
-            "720_3_1",
-            "540_2_1",
-            "720_4_1",
-            "720_4_1",
-            "540_3_1",
-            "540_3_1",
-          ],
-          qualityType: 1,
-        },
-        {
-          done: 1,
-          gearClarity: "4",
-          gearName: "高清 720P",
-          gearType: 2,
-          clarityReal: [
-            "normal_1080_0",
-            "normal_1080_0",
-            "normal_720_0",
-            "low_720_0",
-            "normal_540_0",
-            "low_720_0",
-            "low_540_0",
-            "low_540_0",
-            "lower_540_0",
-            "adapt_low_540_0",
-            "adapt_low_540_0",
-            "adapt_lowest_1080_1",
-            "720_2_1",
-            "720_2_1",
-            "720_3_1",
-            "540_2_1",
-            "720_3_1",
-            "540_2_1",
-            "720_4_1",
-            "720_4_1",
-            "540_3_1",
-            "540_3_1",
-          ],
-          qualityType: 10,
-        },
-        {
-          done: 1,
-          gearClarity: "3",
-          gearName: "标清 540P",
-          gearType: 3,
-          clarityReal: [
-            "normal_1080_0",
-            "normal_1080_0",
-            "normal_720_0",
-            "low_720_0",
-            "normal_540_0",
-            "low_720_0",
-            "low_540_0",
-            "low_540_0",
-            "lower_540_0",
-            "adapt_low_540_0",
-            "adapt_low_540_0",
-            "adapt_lowest_1080_1",
-            "720_2_1",
-            "720_2_1",
-            "720_3_1",
-            "540_2_1",
-            "720_3_1",
-            "540_2_1",
-            "720_4_1",
-            "720_4_1",
-            "540_3_1",
-            "540_3_1",
-          ],
-          qualityType: 20,
-        },
-        {
-          done: 1,
-          gearClarity: "2",
-          gearName: "极速",
-          gearType: 4,
-          qualityType: 21,
-        },
-        {
-          done: 1,
-          gearClarity: "0",
-          gearName: "智能",
-          gearType: 0,
-          clarityReal: [
-            "normal_1080_0",
-            "normal_1080_0",
-            "normal_720_0",
-            "low_720_0",
-            "normal_540_0",
-            "low_720_0",
-            "low_540_0",
-            "low_540_0",
-            "lower_540_0",
-            "adapt_low_540_0",
-            "adapt_low_540_0",
-            "adapt_lowest_1080_1",
-            "720_2_1",
-            "720_2_1",
-            "720_3_1",
-            "540_2_1",
-            "720_3_1",
-            "540_2_1",
-            "720_4_1",
-            "720_4_1",
-            "540_3_1",
-            "540_3_1",
-          ],
-        },
-        {
-          done: -999,
-          gearClarity: "-999",
-          gearName: "无",
-          gearType: -999,
-        },
-      ].find((item) => item.gearType === mode);
-      const setVideoQuality = function (value) {
-        const localQualityConfig = _unsafeWindow.sessionStorage.getItem(QualitySessionKey);
-        if (typeof localQualityConfig === "object" && localQualityConfig) {
-          if (localQualityConfig["gearName"] === value["gearName"]) return;
-        }
-        _unsafeWindow.sessionStorage.setItem(
-          QualitySessionKey,
-          typeof value === "string" ? value : JSON.stringify(value)
-        );
+    chooseQuality(mode) {
+      const maxHeight = {
+        [-2]: 2160,
+        [-1]: 1440,
+        0: 0,
+        1: 1080,
+        2: 720,
+        3: 540,
+        4: 360,
+      }[mode];
+      if (maxHeight == null) return;
+      const menuSelector = "xg-icon.xgplayer-playclarity-setting, dy-icon.douyin-player-playclarity-setting";
+      const optionSelector = ".gear .virtual > .item";
+      const namedHeights = new Map([
+        ["2K", 1440],
+        ["4K", 2160],
+        ["8K", 4320],
+        ["高清", 1080],
+        ["清晰", 720],
+        ["流畅", 540],
+        ["极速", 360],
+        ["智能", 0],
+        ["自动", 0],
+      ]);
+      const getHeight = (label) => {
+        const pixels = /(\d{3,4})\s*P\b/i.exec(label);
+        if (pixels) return Number(pixels[1]);
+        const kilo = /\b([248])\s*K\b/i.exec(label);
+        return namedHeights.get(kilo ? `${kilo[1]}K` : label.trim()) ?? -1;
       };
-      if (choose) {
-        if (choose.gearName === "无") return;
-        const intervalId = setInterval(() => {
-          setVideoQuality(choose);
-        }, 200);
-        setTimeout(() => {
-          clearInterval(intervalId);
-        }, 1e3);
-        log.success("设置当前视频的清晰度: " + choose.gearName);
-      } else log.error("该清晰度不存在: " + mode);
+      const isAvailable = ($item) =>
+        !$item.matches('[disabled], [aria-disabled="true"], .disabled') &&
+        !$('.login, .loginV2, [aria-disabled="true"]', $item) &&
+        !/登录|会员专享|付费/.test($item.textContent);
+      const getActiveMenu = () => {
+        let pausedMenu;
+        for (const { $el: $video, nodeCenterX, nodeCenterY } of DouYinElementUtil.getInViewVideo()) {
+          const $player = $video.closest(".xgplayer, .douyin-player, .basePlayerContainer");
+          if (!$player || $player.closest('[data-e2e="feed-live"]')) continue;
+          const $menu = $(menuSelector, $player);
+          if (!$menu) continue;
+          const $slide =
+            $player.closest('[data-e2e="feed-active-video"], [data-e2e="video-detail"], .sliderVideo') ?? $player;
+          if (!$slide.contains(document.elementFromPoint(nodeCenterX, nodeCenterY))) continue;
+          if ($slide.matches('[data-e2e="feed-active-video"]') || !$video.paused) return $menu;
+          pausedMenu ??= $menu;
+        }
+        return pausedMenu;
+      };
+      let clip;
+      const getClip = ($menu) => {
+        const key =
+          Array.from($menu.classList).find((name) => name.includes("playclarity-setting-unique-")) ??
+          $menu.closest("[data-e2e-vid]")?.getAttribute("data-e2e-vid") ??
+          location.href;
+        if (clip?.menu !== $menu || clip.key !== key)
+          clip = {
+            menu: $menu,
+            key,
+            manual: false,
+            target: "",
+            attempts: 0,
+            retryAt: 0,
+          };
+        return clip;
+      };
+      const apply = () => {
+        if (document.hidden) return;
+        const $menu = getActiveMenu();
+        if (!$menu) return;
+        const current = getClip($menu);
+        if (current.manual) return;
+        const [best] = $$(optionSelector, $menu)
+          .filter(isAvailable)
+          .map(($item) => ({
+            $item,
+            height: getHeight($item.textContent),
+            hdr: /HDR/i.test($item.textContent),
+          }))
+          .filter(({ height }) => height >= 0 && height <= maxHeight)
+          .sort((a, b) => b.height - a.height || Number(a.hdr) - Number(b.hdr));
+        if (!best || best.$item.classList.contains("selected")) return;
+        const label = best.$item.textContent.trim();
+        if (current.target !== label) {
+          current.target = label;
+          current.attempts = 0;
+          current.retryAt = 0;
+        }
+        if (current.attempts >= 3 || performance.now() < current.retryAt) return;
+        current.attempts++;
+        current.retryAt = performance.now() + 2500;
+        best.$item.click();
+      };
+      const manual = domUtils.on(
+        document,
+        "click",
+        optionSelector,
+        (event, $item) => {
+          if (!event.isTrusted) return;
+          const $menu = $item.closest(menuSelector);
+          if ($menu && isAvailable($item)) getClip($menu).manual = true;
+        },
+        {
+          capture: true,
+          overrideTarget: false,
+        }
+      );
+      const playing = domUtils.on(document, "playing", apply, { capture: true });
+      const visibility = domUtils.on(document, "visibilitychange", apply);
+      apply();
+      const timer = window.setInterval(apply, 1e3);
+      return [manual.off, playing.off, visibility.off, () => window.clearInterval(timer)];
     },
     chooseVideoRate(rate = "1") {
       const Definition_Key = "player_playbackratio";
@@ -11298,7 +11389,7 @@
       const hideConfig = {
         info: () =>
           DouYinVideoElementAutoHide(
-            "dy-video-titleInfoAutoHide-delayTime",
+            "dy-video-autoHideBottomControls-delayTime",
             [
               "div:has(>#video-info-wrap)",
               ".player-position-box-bottom",
@@ -11307,7 +11398,7 @@
             false
           ),
         controls: () =>
-          DouYinVideoElementAutoHide("dy-video-videoControlsAutoHide-delayTime", [
+          DouYinVideoElementAutoHide("dy-video-autoHideBottomControls-delayTime", [
             "xg-controls.xgplayer-controls",
             ".douyin-player-controls",
           ]),
@@ -11335,7 +11426,7 @@
     },
     rightToolBarAutoHide() {
       log.info(`自动隐藏右侧工具栏`);
-      const result = DouYinVideoElementAutoHide("dy-video-titleInfoAutoHide-delayTime", [
+      const result = DouYinVideoElementAutoHide("dy-video-rightToolBarAutoHide-delayTime", [
         ".positionBox",
         '[data-e2e="feed-live"] .douyin-player > div:has(svg path[d="M13.556 17.778a1.778 1.778 0 1 1-3.556 0 1.778 1.778 0 0 1 3.556 0zM19.778 17.778a1.778 1.778 0 1 1-3.556 0 1.778 1.778 0 0 1 3.556 0zM24.222 19.556a1.778 1.778 0 1 0 0-3.556 1.778 1.778 0 0 0 0 3.556z"])',
       ]);
@@ -13568,6 +13659,425 @@
       DouYinUserBlockWork.init();
     },
   };
+  var music_default =
+    '/* 为标题区域预留右侧空间，避免与新增下载按钮及原生菜单图标重叠 */\r\n.collect-music-player > div:nth-child(2) > div:first-child {\r\n  padding-right: 30px;\r\n  box-sizing: border-box;\r\n}\r\n\r\n.gm-user-music-download-btn {\r\n  position: absolute;\r\n  top: 12px;\r\n  right: 42px;\r\n  width: 24px;\r\n  height: 24px;\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  cursor: pointer;\r\n  z-index: 2;\r\n  color: var(--color-text-t3, rgba(22, 24, 35, 0.6));\r\n  transition: color 0.15s ease;\r\n}\r\n\r\n.gm-user-music-download-btn:hover {\r\n  color: var(--color-text-t0, #000);\r\n}\r\n\r\n.gm-user-music-download-btn[data-loading="true"] {\r\n  opacity: 0.6;\r\n  pointer-events: none;\r\n}\r\n\r\n.gm-user-music-download-btn svg {\r\n  width: 18px;\r\n  height: 18px;\r\n  display: block;\r\n}\r\n';
+  var DEFAULT_MUSIC_FILENAME_TEMPLATE = "{author}-{title}-{duration}-{downloadTime}";
+  var CONTENT_TYPE_EXT_MAP = {
+    "audio/mp4": "m4a",
+    "audio/x-m4a": "m4a",
+    "video/mp4": "m4a",
+    "audio/mpeg": "mp3",
+    "audio/mp3": "mp3",
+    "audio/aac": "aac",
+    "audio/ogg": "ogg",
+    "audio/wav": "wav",
+    "audio/x-wav": "wav",
+    "audio/flac": "flac",
+  };
+  var escapeHtml = (value) => {
+    return value
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  };
+  var DouYinUserMusic = {
+    $data: { formatCache: new Map() },
+    init() {
+      log.info("初始化用户收藏音乐下载功能");
+      const $style = addStyle(music_default);
+      const lockFn = new utils$1.LockFunction(() => {
+        if (!DouYinRouter.isUser()) return;
+        $$(".collect-music-player:not(:has(> .gm-user-music-download-btn))").forEach(($card) => {
+          const $btn = this.createDownloadButton($card);
+          $card.appendChild($btn);
+        });
+      });
+      const observer = utils$1.mutationObserver(document, {
+        config: {
+          subtree: true,
+          childList: true,
+        },
+        immediate: true,
+        callback: () => {
+          lockFn.run();
+        },
+      });
+      return [
+        $style,
+        () => {
+          observer.disconnect();
+          domUtils.remove(".gm-user-music-download-btn");
+        },
+      ];
+    },
+    createDownloadButton($card) {
+      const $btn = domUtils.createElement("div", {
+        className: "gm-user-music-download-btn",
+        title: "左键直接下载音频，右键查看解析详情",
+        innerHTML: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="1em" height="1em" aria-hidden="true">
+          <path fill="currentColor" d="M28,22v6H4v-6H2v8h28V22H28z M17,19.33L17,5h-2v14.33L11.59,15.91l-1.41,1.41l6,6 l6-6l-1.41-1.41L17,19.33z"/>
+        </svg>
+      `,
+      });
+      domUtils.on($btn, "click", (event) => {
+        domUtils.preventEvent(event);
+        this.handleDownload($card, $btn, false);
+      });
+      domUtils.on($btn, "contextmenu", (event) => {
+        domUtils.preventEvent(event);
+        this.handleDownload($card, $btn, true);
+      });
+      return $btn;
+    },
+    getMusicInfo($card) {
+      const reactFiber = utils$1.getReactInstance($card)?.reactFiber;
+      if (!reactFiber) return null;
+      let depth = 0;
+      const maxDepth = 15;
+      return (
+        utils$1.queryProperty(reactFiber, (target) => {
+          const props = target?.memoizedProps;
+          if (props && typeof props === "object") {
+            const candidate = props.musicInfo || props.itemInfo;
+            if (
+              candidate &&
+              typeof candidate === "object" &&
+              (candidate.playUrl != null || candidate.mid != null || candidate.title != null)
+            )
+              return {
+                isFind: true,
+                data: candidate,
+              };
+          }
+          depth += 1;
+          if (depth < maxDepth && typeof target?.return === "object" && target.return != null)
+            return {
+              isFind: false,
+              data: target.return,
+            };
+          return {
+            isFind: false,
+            data: null,
+          };
+        }) || null
+      );
+    },
+    parseMusicDownloadInfo(musicInfo) {
+      const playUrl = musicInfo.playUrl;
+      const rawUrlList = [];
+      if (Array.isArray(playUrl?.urlList)) rawUrlList.push(...playUrl.urlList);
+      if (Array.isArray(playUrl?.url_list)) rawUrlList.push(...playUrl.url_list);
+      if (typeof playUrl?.uri === "string" && /^(https?:)?\/\//i.test(playUrl.uri.trim())) rawUrlList.push(playUrl.uri);
+      const normalizedSet = new Set();
+      for (const rawUrl of rawUrlList) {
+        if (typeof rawUrl !== "string") continue;
+        let url = rawUrl.trim();
+        if (!url) continue;
+        if (url.startsWith("//")) url = `https:${url}`;
+        if (/^https?:\/\//i.test(url)) normalizedSet.add(url);
+      }
+      const urlList = Array.from(normalizedSet);
+      return {
+        id: String(musicInfo.idStr || musicInfo.mid || musicInfo.id || ""),
+        author: musicInfo.author || musicInfo.ownerNickname || "未知作者",
+        title: musicInfo.title || musicInfo.musicName || "未知音乐",
+        album: musicInfo.album || "",
+        duration: typeof musicInfo.duration === "number" && !Number.isNaN(musicInfo.duration) ? musicInfo.duration : 0,
+        url: urlList[0] || "",
+        backUrl: urlList.slice(1),
+        urlList,
+      };
+    },
+    async resolveAudioFormat(url, cacheKey) {
+      try {
+        const extMatch = new URL(url).pathname.match(/\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i);
+        if (extMatch) return extMatch[1].toLowerCase();
+      } catch {}
+      const key = cacheKey || url;
+      const cachedFormat = this.$data.formatCache.get(key);
+      if (cachedFormat) return cachedFormat;
+      let format = "mp3";
+      try {
+        const response = await httpx.head(url, {
+          fetch: true,
+          allowInterceptConfig: false,
+          timeout: 5e3,
+        });
+        if (response.status) {
+          let contentType = response.data.responseFetchHeaders?.get("content-type") || "";
+          if (!contentType && typeof response.data.responseHeaders === "string") {
+            const headerMatch = response.data.responseHeaders.match(/^content-type:\s*([^\r\n;]+)/im);
+            if (headerMatch) contentType = headerMatch[1];
+          }
+          const normalizedMime = contentType.split(";")[0].trim().toLowerCase();
+          if (normalizedMime && CONTENT_TYPE_EXT_MAP[normalizedMime]) format = CONTENT_TYPE_EXT_MAP[normalizedMime];
+        }
+      } catch (error) {
+        log.error("探测音频格式失败，回退默认格式 mp3", error);
+      }
+      this.$data.formatCache.set(key, format);
+      return format;
+    },
+    buildFileName(info, format) {
+      const configuredTemplate = Panel.getValue("dy-video-parseVideoMusic-downloadFileName");
+      let fileNameTemplate =
+        typeof configuredTemplate === "string" && utils$1.isNotNull(configuredTemplate)
+          ? configuredTemplate
+          : DEFAULT_MUSIC_FILENAME_TEMPLATE;
+      const replaceMap = {
+        album: info.album,
+        author: info.author,
+        title: info.title,
+        duration: info.duration,
+        downloadTime: utils$1.formatTime(void 0, "yyyy-MM-dd_HH:mm:ss"),
+      };
+      for (const key in replaceMap) {
+        if (!Reflect.has(replaceMap, key)) continue;
+        const value = replaceMap[key];
+        if (value == null) continue;
+        fileNameTemplate = fileNameTemplate.replace(`{${key}}`, value.toString());
+      }
+      fileNameTemplate = fileNameTemplate.replaceAll(
+        /[:?"*<>|~/\\\u{1}-\u{1f}\u{7f}\u{80}-\u{9f}\p{Cf}\p{Cn}]|^[.\u{0}\p{Zl}\p{Zp}\p{Zs}]|[.\u{0}\p{Zl}\p{Zp}\p{Zs}]$|^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?=\.|$)/giu,
+        "_"
+      );
+      if (!fileNameTemplate.trim()) fileNameTemplate = `music_${info.id || Date.now()}`;
+      return `${fileNameTemplate}.${format}`;
+    },
+    downloadByUrlList(urlList, fileName) {
+      if (!urlList.length) {
+        qmsg.default.error("未找到可用的音频下载地址");
+        return;
+      }
+      let targetFileName = fileName;
+      if (Panel.getValue("dy-video-popupDownloadRenameFileName")) {
+        const renameFileName = globalThis.prompt("请确认下载的文件名", targetFileName);
+        if (typeof renameFileName === "string") {
+          log.info(`重命名下载的文件名：${targetFileName} -> ${renameFileName}`);
+          targetFileName = renameFileName;
+        } else {
+          log.info("取消下载");
+          return;
+        }
+      }
+      if (
+        !(() => {
+          try {
+            return typeof _GM_download === "function";
+          } catch (error) {
+            log.error(error);
+            return false;
+          }
+        })()
+      ) {
+        log.error("当前脚本环境不支持API 【GM_download】");
+        window.open(urlList[0], "_blank");
+        return;
+      }
+      let abortDownload = null;
+      let isSuccessDownload = false;
+      let isManualAbort = false;
+      let isDownloadEnd = false;
+      const downloadingQmsg = qmsg.default.loading("下载中...", {
+        showClose: true,
+        onClose() {
+          if (!isSuccessDownload) {
+            isManualAbort = true;
+            if (typeof abortDownload === "function") abortDownload();
+          }
+        },
+      });
+      const startDownloadAt = (index) => {
+        const url = urlList[index];
+        isDownloadEnd = false;
+        const result = _GM_download({
+          url,
+          name: targetFileName,
+          headers: { Referer: window.location.href },
+          onload() {
+            isSuccessDownload = true;
+            downloadingQmsg.close();
+            qmsg.default.success(`下载 ${targetFileName} 已完成`);
+          },
+          onprogress(details) {
+            if (typeof details === "object" && "loaded" in details && "total" in details && !isDownloadEnd) {
+              if (details.total > 0) {
+                const formatProgressNum = ((details.loaded / details.total) * 100).toFixed(2);
+                downloadingQmsg.setText(`下载中...${formatProgressNum}%`);
+                if (details.loaded === details.total) isDownloadEnd = true;
+              }
+            }
+          },
+          onerror(error) {
+            if (!isManualAbort && index + 1 < urlList.length) {
+              log.warn(`下载地址失败，尝试备用地址 (${index + 2}/${urlList.length})`, error);
+              downloadingQmsg.setText(`尝试备用地址 (${index + 2}/${urlList.length})...`);
+              startDownloadAt(index + 1);
+              return;
+            }
+            downloadingQmsg.close();
+            log.error("下载失败error👉", error);
+            if (typeof error === "object" && error != null && "error" in error && error["error"])
+              qmsg.default.error(`下载 ${targetFileName} 失败或已取消 原因：${error["error"]}`, { timeout: 6e3 });
+            else qmsg.default.error(`下载 ${targetFileName} 失败或已取消`);
+          },
+          ontimeout() {
+            if (!isManualAbort && index + 1 < urlList.length) {
+              log.warn(`下载超时，尝试备用地址 (${index + 2}/${urlList.length})`);
+              downloadingQmsg.setText(`下载超时，尝试备用地址 (${index + 2}/${urlList.length})...`);
+              startDownloadAt(index + 1);
+              return;
+            }
+            downloadingQmsg.close();
+            qmsg.default.error(`下载 ${targetFileName} 请求超时`);
+          },
+        });
+        if (typeof result === "object" && result != null && "abort" in result) abortDownload = result.abort;
+      };
+      startDownloadAt(0);
+    },
+    showParseDialog(info, fileName, format) {
+      const safeFileName = escapeHtml(fileName);
+      const safeAuthor = escapeHtml(info.author);
+      const safeTitle = escapeHtml(info.title);
+      const safeAlbum = escapeHtml(info.album);
+      const safeFormat = escapeHtml(format.toUpperCase());
+      const safeUrl = escapeHtml(info.url);
+      const safeDuration = escapeHtml(info.duration ? DouYinUtils.parseDuration(info.duration) : "未知时长");
+      const showHTML = `
+      <div class="dy-link-download-wrapper">
+        <div class="dy-link-item">
+          ${
+            utils$1.isNotNull(info.album)
+              ? `
+          <div class="dy-link-item-name">
+            <span>专辑：</span><span>${safeAlbum}</span>
+          </div>`
+              : ""
+          }
+          <div class="dy-link-item-name">
+            <span>音乐人：</span>
+            <span>${safeAuthor}</span>
+          </div>
+          <div class="dy-link-item-title">
+            <span>音乐名称：</span>
+            <span>${safeTitle}</span>
+          </div>
+          <div class="dy-link-item-title">
+            <span>播放时长：</span>
+            <span>${safeDuration}</span>
+          </div>
+          <div class="dy-link-item-title">
+            <span>音频格式：</span>
+            <span>${safeFormat}</span>
+          </div>
+          <div class="dy-link-item-download-uri">
+            <span>下载地址：</span>
+            <a href="${safeUrl}" data-format="${escapeHtml(format)}" data-file-name="${safeFileName}" download="${safeFileName}">${safeUrl}</a>
+          </div>
+          ${
+            info.backUrl.length
+              ? `
+          <div class="dy-link-item-back-uri">
+            <span>备用地址：</span>
+            ${info.backUrl
+              .map((url, index) => {
+                return `<a href="${escapeHtml(url)}" data-format="${escapeHtml(format)}" data-file-name="${safeFileName}" download="${safeFileName}">地址${index + 1}</a>`;
+              })
+              .join("，")}
+          </div>`
+              : ""
+          }
+        </div>
+      </div>
+    `;
+      const $dialog = __pops__.alert({
+        title: {
+          text: "音乐解析（收藏列表）",
+          position: "center",
+        },
+        content: {
+          text: showHTML,
+          html: true,
+        },
+        mask: {
+          enable: true,
+          clickEvent: { toClose: true },
+        },
+        btn: { ok: { enable: false } },
+        width: window.innerWidth > 550 ? "550px" : "88vw",
+        height: window.innerHeight > 420 ? "380px" : "70vh",
+        drag: true,
+        dragLimit: true,
+        only: true,
+        style: `
+        .dy-link-download-wrapper{
+          border: 1px solid #000000;
+          border-radius: 5px;
+          margin: 10px;
+        }
+        .dy-link-item > div{
+          display: flex;
+        }
+        .dy-link-item > div > span:first-child{
+          white-space: nowrap;
+        }
+        .dy-link-item,
+        .dy-link-download-wrapper a{
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .dy-link-download-wrapper > div{
+          margin: 10px;
+        }
+      `,
+      });
+      domUtils.on(
+        $dialog.$pops,
+        "click",
+        "a",
+        (evt, $click) => {
+          domUtils.preventEvent(evt);
+          const url = $click.getAttribute("href");
+          const downloadFileName = $click.getAttribute("data-file-name") || fileName;
+          if (!url) return;
+          this.downloadByUrlList([url], downloadFileName);
+        },
+        {
+          capture: true,
+          overrideTarget: false,
+        }
+      );
+    },
+    async handleDownload($card, $btn, openDialog) {
+      const musicInfo = this.getMusicInfo($card);
+      if (!musicInfo) {
+        log.error("获取音乐卡片 React musicInfo 失败", $card);
+        qmsg.default.error("获取音乐信息失败");
+        return;
+      }
+      const downloadInfo = this.parseMusicDownloadInfo(musicInfo);
+      if (!downloadInfo.urlList.length) {
+        log.error("音乐卡片未包含有效的 playUrl", musicInfo);
+        qmsg.default.error("未获取到音频下载地址");
+        return;
+      }
+      $btn.setAttribute("data-loading", "true");
+      let format = "mp3";
+      try {
+        format = await this.resolveAudioFormat(downloadInfo.url, downloadInfo.id || downloadInfo.url);
+      } finally {
+        $btn.removeAttribute("data-loading");
+      }
+      const fileName = this.buildFileName(downloadInfo, format);
+      if (openDialog) this.showParseDialog(downloadInfo, fileName, format);
+      else this.downloadByUrlList(downloadInfo.urlList, fileName);
+    },
+  };
   var DouYinUser = {
     init() {
       addStyle(block_default$6);
@@ -13575,6 +14085,9 @@
       domUtils.onReady(() => {
         Panel.execMenu("dy-user-addShowUserUID", () => {
           return this.addShowUserUID();
+        });
+        Panel.execMenuOnce("dy-user-music-download", () => {
+          return DouYinUserMusic.init();
         });
       });
     },
@@ -15150,7 +15663,7 @@
                       },
                     ],
                     void 0,
-                    "自行选择清晰度"
+                    "优先使用所选清晰度。当前视频不支持时选择可用的较低档位，均不可用时使用智能。"
                   ),
                   UISwitch(
                     "解锁更高画质",
@@ -16607,6 +17120,13 @@
                 type: "container",
                 views: [
                   UISwitch("显示UID", "dy-user-addShowUserUID", true, void 0, "在用户信息区域下方显示当前用户的uid"),
+                  UISwitch(
+                    "收藏音乐下载",
+                    "dy-user-music-download",
+                    true,
+                    void 0,
+                    "在用户主页「收藏-音乐」列表的每条音乐卡片右上角添加下载按钮（左键直接下载，右键打开解析弹窗）"
+                  ),
                 ],
               },
             ],
