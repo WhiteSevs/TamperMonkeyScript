@@ -3,6 +3,7 @@ import { httpx, log, utils } from "@/env";
 import { Panel } from "@components/setting/panel";
 import { CommonUtil } from "@components/utils/CommonUtil";
 import { unsafeWindow } from "ViteGM";
+import { hookEdgeHevcWarmup } from "./DouYinEdgeHevc";
 
 export const DouYinNetWorkHook = {
   __ajaxHooker: null as null | ReturnType<typeof utils.ajaxHooker>,
@@ -69,6 +70,7 @@ export const DouYinNetWorkHook = {
    */
   hookVideoQuality() {
     log.info(`篡改显示视频清晰度，让其显示最高清晰度`);
+    hookEdgeHevcWarmup(unsafeWindow);
 
     const FAKE_RENDERER = "NVIDIA GeForce RTX 4080/PCIe/SSE2";
     const FAKE_VENDOR = "NVIDIA Corporation";
