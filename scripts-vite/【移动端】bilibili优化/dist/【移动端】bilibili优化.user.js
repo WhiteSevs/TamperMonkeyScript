@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         【移动端】bilibili优化
 // @namespace    https://github.com/WhiteSevs/TamperMonkeyScript
-// @version      2026.11.1
+// @version      2026.12.7
 // @author       WhiteSevs
 // @description  阻止跳转App、App端推荐视频流、解锁视频画质(番剧解锁需配合其它插件)、美化显示、去广告等
 // @license      GPL-3.0-only
@@ -13,7 +13,7 @@
 // @match        *://www.bilibili.com/h5/comment/*
 // @require      https://fastly.jsdelivr.net/gh/WhiteSevs/TamperMonkeyScript@86be74b83fca4fa47521cded28377b35e1d7d2ac/lib/CoverUMD/index.js
 // @require      https://fastly.jsdelivr.net/gh/WhiteSevs/TamperMonkeyScript@86be74b83fca4fa47521cded28377b35e1d7d2ac/lib/QRCode/index.umd.js
-// @require      https://fastly.jsdelivr.net/npm/@whitesev/utils@2.15.2/dist/index.umd.js
+// @require      https://fastly.jsdelivr.net/npm/@whitesev/utils@2.15.4/dist/index.umd.js
 // @require      https://fastly.jsdelivr.net/npm/@whitesev/domutils@2.0.12/dist/index.umd.js
 // @require      https://fastly.jsdelivr.net/npm/@whitesev/pops@4.2.11/dist/index.umd.js
 // @require      https://fastly.jsdelivr.net/npm/qmsg@1.7.4/dist/index.umd.js
@@ -1467,28 +1467,32 @@
       this.$data.onceExecMenuData.set(storageKey, result);
       return result;
     },
-    async execMenu(key, callback, isReverse = false, once = false) {
+    async execMenu(key, callback, isReverse = false, once = false, isCheckKeyExecWithOr = false) {
       return await this.exec(
         key,
         async (...args) => {
           return await callback(...args);
         },
         (keyList) => {
-          return keyList.every((__key__) => {
-            let flag = !!this.getValue(__key__);
-            if (Panel.$data.contentConfigInitDisabledKeys.includes(__key__)) {
+          let execFlag = false;
+          const checkKeyExec = (key) => {
+            let flag = !!this.getValue(key);
+            if (Panel.$data.contentConfigInitDisabledKeys.includes(key)) {
               flag = false;
-              log.warn(`.execMenu${once ? "Once" : ""} ${__key__} 被禁用`);
+              log.warn(`.execMenu${once ? "Once" : ""} ${key} 被禁用`);
             }
             if (isReverse) flag = !flag;
             return flag;
-          });
+          };
+          if (isCheckKeyExecWithOr) execFlag = keyList.some(checkKeyExec);
+          else execFlag = keyList.every(checkKeyExec);
+          return execFlag;
         },
         once
       );
     },
-    async execMenuOnce(key, callback, isReverse = false, listenUrlChange = false) {
-      const result = await this.execMenu(key, callback, isReverse, true);
+    async execMenuOnce(key, callback, isReverse = false, listenUrlChange = false, isCheckKeyExecWithOr = false) {
+      const result = await this.execMenu(key, callback, isReverse, true, isCheckKeyExecWithOr);
       if (listenUrlChange) {
         if (result) {
           const urlChangeCallback = () => {
@@ -1500,21 +1504,29 @@
       }
       return result;
     },
-    async execMoreMenu(menus, allExecCallback, isReverse = false, once = false, listenUrlChange = false) {
+    async execMoreMenu(
+      keyList,
+      allExecCallback,
+      isReverse = false,
+      once = false,
+      listenUrlChange = false,
+      isCheckKeyExecWithOr = false
+    ) {
       const results = await Promise.all(
-        menus.map(async ([key, callback]) => {
+        keyList.map(async ([key, callback]) => {
           return await this.execMenu(
             key,
             (...args) => {
               return callback(...args);
             },
             isReverse,
-            once
+            once,
+            isCheckKeyExecWithOr
           );
         })
       );
       const panelMenuResultsHandler = new PanelMenuResultsHandler({
-        keyList: menus.map(([key]) => key),
+        keyList: keyList.map(([key]) => key),
         getValue: (key) => {
           const value = this.getValue(key);
           return Boolean(value);
@@ -2213,10 +2225,20 @@
     },
     (data) => {
       log.error("[Httpx-HttpxRequest.response] 响应错误", { data });
-      if (data.type === "onabort") qmsg.default.warning("请求取消", { consoleLogContent: true });
-      else if (data.type === "onerror") qmsg.default.error("请求异常", { consoleLogContent: true });
-      else if (data.type === "ontimeout") qmsg.default.error("请求超时", { consoleLogContent: true });
-      else qmsg.default.error("其它错误", { consoleLogContent: true });
+      const toastConfig = { consoleLogContent: true };
+      if (data.type === "onabort") qmsg.default.warning("请求取消", toastConfig);
+      else if (data.type === "onerror") {
+        const errorString = data.response.error;
+        if (typeof errorString == "string" && utils$1.isNotNull(errorString)) {
+          if (errorString.includes("@connect list"))
+            qmsg.default.error("请将该域名添加至@connect: " + data.resolveOption.requestOption.url, {
+              ...toastConfig,
+              timeout: 5e3,
+            });
+          else qmsg.default.error(errorString, toastConfig);
+        } else qmsg.default.error("请求异常", toastConfig);
+      } else if (data.type === "ontimeout") qmsg.default.error("请求超时", toastConfig);
+      else qmsg.default.error("其它错误", toastConfig);
       return data;
     }
   );
@@ -2241,6 +2263,7 @@
   CommonUtil.addBlockCSSWithEnd.bind(CommonUtil);
   var $ = _whitesev_domutils.default.selector.bind(_whitesev_domutils.default);
   var $$ = _whitesev_domutils.default.selectorAll.bind(_whitesev_domutils.default);
+  _whitesev_domutils.default.remove.bind(_whitesev_domutils.default);
   var cookieManager = new utils$1.CookieManagerService({ baseCookieHandler: "GM_cookie" });
   if (!cookieManager.isSupportGM_cookie) {
     if (cookieManager.isSupportCookieStore) cookieManager.setOptions({ baseCookieHandler: "cookieStore" });
@@ -4728,7 +4751,7 @@
     },
   };
   var player_default =
-    "/* 设置播放器基础宽高 */\r\n#artplayer {\r\n  width: 100%;\r\n  height: 100%;\r\n}\r\n/* 通用隐藏class */\r\n.art-video-player .art-common-hide {\r\n  display: none !important;\r\n}\r\n/* 设置播放器基础宽高 */\r\n.art-video-player {\r\n  width: 100% !important;\r\n}\r\n/* 播放时隐藏进度条 */\r\n.art-hide-cursor .art-progress {\r\n  display: none !important;\r\n}\r\n/* 不知道为什么背景模糊了 */\r\n.art-video-player.art-backdrop .art-settings {\r\n  backdrop-filter: unset !important;\r\n}\r\n/* 底部的设置菜单当前选中的提示文字设置文字溢出省略号 */\r\n.art-settings .art-setting-item .art-setting-item-right-tooltip {\r\n  max-width: 100px;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n  overflow: hidden;\r\n}\r\n\r\n/* 竖屏 宽度小于400px */\r\n@media (orientation: portrait) and (max-width: 400px) {\r\n  /* 修正小屏下宽度溢出 */\r\n  .art-controls .art-control {\r\n    max-width: 60px;\r\n    white-space: pre-wrap;\r\n  }\r\n}\r\n\r\n/* 竖屏 宽度小于550px */\r\n@media (orientation: portrait) and (max-width: 550px) {\r\n  /* 隐藏 弹幕设置按钮 */\r\n  .artplayer-plugin-danmuku .apd-config ,\r\n    /* 隐藏 弹幕输入框 */\r\n	.artplayer-plugin-danmuku .apd-emitter {\r\n    display: none !important;\r\n  }\r\n  /* 弹幕库靠右对齐 */\r\n  .artplayer-plugin-danmuku {\r\n    justify-content: right;\r\n  }\r\n}\r\n/* 横屏 */\r\n@media (orientation: landscape) {\r\n  /* 限制弹幕输入框的最大宽度 */\r\n  .artplayer-plugin-danmuku .apd-emitter {\r\n    max-width: 260px;\r\n  }\r\n}\r\n\r\n/* 插件-在线观看人数  */\r\n.art-lock .art-layer-top-wrap {\r\n  /* 启用了锁定功能，隐藏底部控制栏，所以这个也同步 */\r\n  display: none !important;\r\n}\r\n.art-layer-top-wrap {\r\n  --layer-top-wrap-follow-text-font-size: 0.8em;\r\n  --layer-top-wrap-follow-icon-size: 1em;\r\n  width: 100%;\r\n  position: absolute;\r\n  top: 0px;\r\n  right: 0px;\r\n  color: #fff;\r\n  display: -webkit-box;\r\n  display: -ms-flexbox;\r\n  display: flex;\r\n  left: 0;\r\n  -webkit-transition: all 0.2s ease-in-out;\r\n  transition: all 0.2s ease-in-out;\r\n  width: 100%;\r\n  background: linear-gradient(to bottom, #000, transparent);\r\n  padding: 10px calc(var(--art-padding));\r\n  z-index: 60;\r\n}\r\n.art-player-top-wrap {\r\n  width: 100%;\r\n}\r\n.art-player-top-wrap .art-player-video-title-text {\r\n  white-space: nowrap;\r\n  text-overflow: ellipsis;\r\n  overflow: hidden;\r\n  max-width: 100%;\r\n}\r\n.art-player-top-container {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  width: 100%;\r\n  overflow-x: auto;\r\n  white-space: nowrap;\r\n}\r\n.art-player-top-left-container {\r\n  max-width: 50%;\r\n}\r\n.art-player-top-right-container {\r\n  display: none;\r\n}\r\n/* 全屏下才显示 */\r\n.art-fullscreen .art-player-top-right-container {\r\n  display: flex;\r\n  gap: 5px;\r\n}\r\n.art-player-top-right-container .art-player-top-right-icon {\r\n  display: flex;\r\n}\r\n.art-player-top-right-container .art-player-top-right-icon span {\r\n  font-size: 0.7em;\r\n  display: flex;\r\n  align-items: flex-start;\r\n}\r\n/* 面板隐藏时，顶部toolbar也隐藏 */\r\n.art-hide-cursor .art-layer-top-wrap {\r\n  transform: translateY(-60px);\r\n}\r\n/* 下面的当前在线观看人数 */\r\n.art-layer-top-wrap .art-player-top-left-title-follow-container {\r\n  margin-top: var(--art-padding);\r\n  gap: var(--layer-top-wrap-follow-text-font-size);\r\n  font-size: var(--layer-top-wrap-follow-text-font-size);\r\n  display: flex;\r\n  align-items: center;\r\n  position: absolute;\r\n}\r\n.art-layer-top-wrap .art-player-top-left-title-follow-container .art-player-top-left-title-follow-icon {\r\n  width: var(--layer-top-wrap-follow-icon-size);\r\n  height: var(--layer-top-wrap-follow-icon-size);\r\n}\r\n.art-layer-top-wrap .art-player-top-left-title-follow-text {\r\n  text-wrap: nowrap;\r\n}\r\n/* 插件-在线观看人数  */\r\n\r\n/* 插件-锁定 */\r\n.art-video-player .art-layers .art-layer.art-layer-lock {\r\n  /* 放在右边 */\r\n  right: 0;\r\n  left: calc(100% - 20px - var(--art-lock-size) - var(--art-lock-left-size));\r\n}\r\n/* 插件-锁定 */\r\n";
+    "/* 设置播放器基础宽高 */\r\n#artplayer {\r\n  width: 100%;\r\n  height: 100%;\r\n}\r\n/* 通用隐藏class */\r\n.art-video-player .art-common-hide {\r\n  display: none !important;\r\n}\r\n/* 设置播放器基础宽高 */\r\n.art-video-player:not(.art-auto-orientation) {\r\n  width: 100% !important;\r\n}\r\n/* 播放时隐藏进度条 */\r\n.art-hide-cursor .art-progress {\r\n  display: none !important;\r\n}\r\n/* 不知道为什么背景模糊了 */\r\n.art-video-player.art-backdrop .art-settings {\r\n  backdrop-filter: unset !important;\r\n}\r\n/* 底部的设置菜单当前选中的提示文字设置文字溢出省略号 */\r\n.art-settings .art-setting-item .art-setting-item-right-tooltip {\r\n  max-width: 100px;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n  overflow: hidden;\r\n}\r\n\r\n/* 竖屏 宽度小于400px */\r\n@media (orientation: portrait) and (max-width: 400px) {\r\n  /* 修正小屏下宽度溢出 */\r\n  .art-controls .art-control {\r\n    max-width: 60px;\r\n    white-space: pre-wrap;\r\n  }\r\n}\r\n\r\n/* 竖屏 宽度小于550px */\r\n@media (orientation: portrait) and (max-width: 550px) {\r\n  /* 隐藏 弹幕设置按钮 */\r\n  .artplayer-plugin-danmuku .apd-config ,\r\n    /* 隐藏 弹幕输入框 */\r\n	.artplayer-plugin-danmuku .apd-emitter {\r\n    display: none !important;\r\n  }\r\n  /* 弹幕库靠右对齐 */\r\n  .artplayer-plugin-danmuku {\r\n    justify-content: right;\r\n  }\r\n}\r\n/* 横屏 */\r\n@media (orientation: landscape) {\r\n  /* 限制弹幕输入框的最大宽度 */\r\n  .artplayer-plugin-danmuku .apd-emitter {\r\n    max-width: 260px;\r\n  }\r\n}\r\n\r\n/* 插件-在线观看人数  */\r\n.art-lock .art-layer-top-wrap {\r\n  /* 启用了锁定功能，隐藏底部控制栏，所以这个也同步 */\r\n  display: none !important;\r\n}\r\n.art-layer-top-wrap {\r\n  --layer-top-wrap-follow-text-font-size: 0.8em;\r\n  --layer-top-wrap-follow-icon-size: 1em;\r\n  width: 100%;\r\n  position: absolute;\r\n  top: 0px;\r\n  right: 0px;\r\n  color: #fff;\r\n  display: -webkit-box;\r\n  display: -ms-flexbox;\r\n  display: flex;\r\n  left: 0;\r\n  -webkit-transition: all 0.2s ease-in-out;\r\n  transition: all 0.2s ease-in-out;\r\n  width: 100%;\r\n  background: linear-gradient(to bottom, #000, transparent);\r\n  padding: 10px calc(var(--art-padding));\r\n  z-index: 60;\r\n}\r\n.art-player-top-wrap {\r\n  width: 100%;\r\n}\r\n.art-player-top-wrap .art-player-video-title-text {\r\n  white-space: nowrap;\r\n  text-overflow: ellipsis;\r\n  overflow: hidden;\r\n  max-width: 100%;\r\n}\r\n.art-player-top-container {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  width: 100%;\r\n  overflow-x: auto;\r\n  white-space: nowrap;\r\n}\r\n.art-player-top-left-container {\r\n  max-width: 50%;\r\n}\r\n.art-player-top-right-container {\r\n  display: none;\r\n}\r\n/* 全屏下才显示 */\r\n.art-fullscreen .art-player-top-right-container {\r\n  display: flex;\r\n  gap: 5px;\r\n}\r\n.art-player-top-right-container .art-player-top-right-icon {\r\n  display: flex;\r\n}\r\n.art-player-top-right-container .art-player-top-right-icon span {\r\n  font-size: 0.7em;\r\n  display: flex;\r\n  align-items: flex-start;\r\n}\r\n/* 面板隐藏时，顶部toolbar也隐藏 */\r\n.art-hide-cursor .art-layer-top-wrap {\r\n  transform: translateY(-60px);\r\n}\r\n/* 下面的当前在线观看人数 */\r\n.art-layer-top-wrap .art-player-top-left-title-follow-container {\r\n  margin-top: var(--art-padding);\r\n  gap: var(--layer-top-wrap-follow-text-font-size);\r\n  font-size: var(--layer-top-wrap-follow-text-font-size);\r\n  display: flex;\r\n  align-items: center;\r\n  position: absolute;\r\n}\r\n.art-layer-top-wrap .art-player-top-left-title-follow-container .art-player-top-left-title-follow-icon {\r\n  width: var(--layer-top-wrap-follow-icon-size);\r\n  height: var(--layer-top-wrap-follow-icon-size);\r\n}\r\n.art-layer-top-wrap .art-player-top-left-title-follow-text {\r\n  text-wrap: nowrap;\r\n}\r\n/* 插件-在线观看人数  */\r\n\r\n/* 插件-锁定 */\r\n.art-video-player .art-layers .art-layer.art-layer-lock {\r\n  /* 放在右边 */\r\n  right: 0;\r\n  left: calc(100% - 20px - var(--art-lock-size) - var(--art-lock-left-size));\r\n}\r\n/* 插件-锁定 */\r\n";
   var VideoSoundQualityCode = {
     30216: "64K",
     30232: "132K",
@@ -6792,10 +6815,163 @@
       };
     };
   };
-  var ArtPlayerInit = (art) => {
+  var autoPlayVideoFullScreen = (art) => {
+    art.once("video:play", () => {
+      if (!Panel.getValue("bili-video-playerAutoPlayVideoFullScreen")) return;
+      if (art.fullscreen || art.fullscreenWeb) return;
+      log.info("自动进入全屏");
+      const onFullscreenError = () => {
+        log.warn("未成功进入全屏，需要用户交互操作，使用网页全屏代替");
+        art.fullscreenWeb = true;
+      };
+      const cleanupFullscreenError = (state) => {
+        if (state) {
+          art.off("fullscreenError", onFullscreenError);
+          art.off("fullscreen", cleanupFullscreenError);
+        }
+      };
+      art.once("fullscreenError", onFullscreenError);
+      art.on("fullscreen", cleanupFullscreenError);
+      art.fullscreen = true;
+    });
+  };
+  var webFullscreenAutoRotate = (art) => {
+    const isEnableAutoOrientation = () => {
+      return Boolean(Panel.getValue("bili-video-playerAutoOrientation", true));
+    };
+    const isLandscapeVideo = () => {
+      const $video = art.video || art.template?.$video;
+      if (!$video) return false;
+      const videoWidth = $video.videoWidth || 0;
+      const videoHeight = $video.videoHeight || 0;
+      if (!videoWidth || !videoHeight) return false;
+      return videoWidth / videoHeight > 1.3;
+    };
+    const lockLandscapeIfNeeded = () => {
+      if (!isEnableAutoOrientation() || !isLandscapeVideo()) return;
+      const orientation = typeof screen !== "undefined" ? screen.orientation : void 0;
+      if (typeof orientation?.lock === "function")
+        orientation
+          .lock("landscape")
+          .then(() => {
+            log.info("全屏自动锁定横屏成功");
+          })
+          .catch(() => {});
+    };
+    const unlockOrientation = () => {
+      try {
+        const orientation = typeof screen !== "undefined" ? screen.orientation : void 0;
+        if (typeof orientation?.unlock === "function") orientation.unlock();
+      } catch {}
+    };
+    let syncTimer1 = void 0;
+    let syncTimer2 = void 0;
+    const clearSyncTimers = () => {
+      if (syncTimer1 !== void 0) {
+        clearTimeout(syncTimer1);
+        syncTimer1 = void 0;
+      }
+      if (syncTimer2 !== void 0) {
+        clearTimeout(syncTimer2);
+        syncTimer2 = void 0;
+      }
+    };
+    const clearWebRotate = () => {
+      const $player = art.template?.$player;
+      if (!$player) return;
+      if ($player.classList.contains("art-auto-orientation")) {
+        $player.style.width = art.fullscreenWeb ? "100%" : "";
+        $player.style.height = art.fullscreenWeb ? "100%" : "";
+        $player.style.transformOrigin = "";
+        $player.style.transform = "";
+        $player.classList.remove("art-auto-orientation");
+        Reflect.set(art, "isRotate", false);
+        art.emit("resize");
+      }
+    };
+    const syncWebFullscreenRotate = () => {
+      const $player = art.template?.$player;
+      if (!$player) return;
+      if (!art.fullscreenWeb || !isEnableAutoOrientation() || !isLandscapeVideo()) {
+        clearWebRotate();
+        return;
+      }
+      const curW = document.documentElement.clientWidth;
+      const curH = document.documentElement.clientHeight;
+      if (!curW || !curH) return;
+      if (curW < curH) {
+        const targetWidth = `${curH}px`;
+        const targetHeight = `${curW}px`;
+        const targetTransform = `rotate(90deg) translate(0, -${curW}px)`;
+        const isRotated = $player.classList.contains("art-auto-orientation");
+        if (
+          !isRotated ||
+          $player.style.width !== targetWidth ||
+          $player.style.height !== targetHeight ||
+          $player.style.transform !== targetTransform
+        ) {
+          $player.style.width = targetWidth;
+          $player.style.height = targetHeight;
+          $player.style.transformOrigin = "0 0";
+          $player.style.transform = targetTransform;
+          if (!isRotated) $player.classList.add("art-auto-orientation");
+          Reflect.set(art, "isRotate", true);
+          art.emit("resize");
+        }
+      } else clearWebRotate();
+    };
+    const scheduleWebFullscreenSync = () => {
+      if (!art.fullscreenWeb) return;
+      clearSyncTimers();
+      syncWebFullscreenRotate();
+      syncTimer1 = window.setTimeout(() => {
+        syncWebFullscreenRotate();
+      }, 100);
+      syncTimer2 = window.setTimeout(() => {
+        syncWebFullscreenRotate();
+      }, 300);
+    };
+    art.on("fullscreen", (state) => {
+      if (state) {
+        lockLandscapeIfNeeded();
+        setTimeout(() => {
+          if (art.fullscreen) lockLandscapeIfNeeded();
+        }, 300);
+      } else unlockOrientation();
+    });
+    art.on("fullscreenWeb", (state) => {
+      clearSyncTimers();
+      if (state) {
+        const autoOrientationTime = artplayer.default.AUTO_ORIENTATION_TIME || 200;
+        syncTimer1 = window.setTimeout(() => {
+          syncWebFullscreenRotate();
+        }, autoOrientationTime);
+      } else clearWebRotate();
+    });
+    art.on("window:resize", () => {
+      if (art.fullscreenWeb) syncWebFullscreenRotate();
+    });
+    art.on("window:orientationchange", scheduleWebFullscreenSync);
+    if (typeof screen !== "undefined" && screen.orientation)
+      art.events.proxy(screen.orientation, "change", scheduleWebFullscreenSync);
+    art.on("video:loadedmetadata", () => {
+      if (art.fullscreen) {
+        if (isEnableAutoOrientation() && isLandscapeVideo()) lockLandscapeIfNeeded();
+        else unlockOrientation();
+      }
+      if (art.fullscreenWeb) syncWebFullscreenRotate();
+    });
+    art.on("destroy", () => {
+      clearSyncTimers();
+      unlockOrientation();
+    });
+  };
+  var ArtPlayerInit = (art, from) => {
     art.on("video:seeked", () => {
       if (!art.playing) art.template.$poster.style.display = "none";
     });
+    autoPlayVideoFullScreen(art);
+    webFullscreenAutoRotate(art);
   };
   var BilibiliPlayListPlayer = {
     $flag: { isWatchVideoChange: false },
@@ -6874,16 +7050,6 @@
             if (art) that.$data.art = art;
             else return;
             that.$data.art.volume = 1;
-            that.$data.art.once("ready", () => {
-              Panel.execMenu("bili-video-playerAutoPlayVideoFullScreen", async () => {
-                log.info(`自动进入全屏`);
-                that.$data.art.fullscreen = true;
-                that.$data.art.once("fullscreenError", () => {
-                  log.warn("未成功进入全屏，需要用户交互操作，使用网页全屏代替");
-                  that.$data.art.fullscreenWeb = true;
-                });
-              });
-            });
             that.$data.art.on("video:ended", () => {
               log.info("视频播放结束，自动下一集");
               let $controlPanel = $(BilibiliData.className.playlist + " .control-panel");
@@ -7140,7 +7306,7 @@
         artOption.autoplay = true;
       }
       this.$data.art = new artplayer.default(artOption);
-      ArtPlayerInit(this.$data.art);
+      ArtPlayerInit(this.$data.art, "bangumi");
       artPlayerDanmakuOptionHelper.onConfigChange(this.$data.art);
       return this.$data.art;
     },
@@ -7559,16 +7725,6 @@
               return;
             }
             that.$data.art.volume = 1;
-            that.$data.art.once("ready", () => {
-              Panel.execMenu("bili-video-playerAutoPlayVideoFullScreen", async () => {
-                log.info(`自动进入全屏`);
-                that.$data.art.fullscreen = true;
-                that.$data.art.once("fullscreenError", () => {
-                  log.warn("未成功进入全屏，需要用户交互操作，使用网页全屏代替");
-                  that.$data.art.fullscreenWeb = true;
-                });
-              });
-            });
           } else {
             const $artContainer = $(".artplayer-container");
             if ($artContainer && !$artContainer.contains(that.$data.art.template.$container)) {
@@ -9106,7 +9262,7 @@
           })
         );
       this.$data.art = new artplayer.default(artOption);
-      ArtPlayerInit(this.$data.art);
+      ArtPlayerInit(this.$data.art, "bangumi");
       artPlayerDanmakuOptionHelper.onConfigChange(this.$data.art);
       return this.$data.art;
     },
@@ -14100,6 +14256,13 @@
                   ),
                   UISwitch("自动播放视频", "bili-video-playerAutoPlayVideo", false, void 0, ""),
                   UISwitch("自动进入全屏", "bili-video-playerAutoPlayVideoFullScreen", false, void 0, ""),
+                  UISwitch(
+                    "全屏自动旋转屏幕",
+                    "bili-video-playerAutoOrientation",
+                    true,
+                    void 0,
+                    "横屏视频进入全屏时将自动旋转屏幕"
+                  ),
                 ],
               },
               {
