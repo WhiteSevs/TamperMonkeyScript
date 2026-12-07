@@ -5,7 +5,7 @@ export const DouYinVideoElementAutoHideInjectAttr = "data-is-inject-mouse-hide";
 
 /**
  * 自动隐藏元素
- * @param delayTimeKey 延迟时间
+ * @param delayTimeKey 延迟时间的键
  * @param selectors 选择器
  * @param opacityIsImportant 是否强制应用透明度
  */

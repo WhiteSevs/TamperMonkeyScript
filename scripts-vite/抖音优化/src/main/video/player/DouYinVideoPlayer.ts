@@ -1456,7 +1456,7 @@ export const DouYinVideoPlayer = {
     const hideConfig = {
       info: () =>
         DouYinVideoElementAutoHide(
-          "dy-video-titleInfoAutoHide-delayTime",
+          "dy-video-autoHideBottomControls-delayTime",
           [
             "div:has(>#video-info-wrap)",
             ".player-position-box-bottom",
@@ -1466,7 +1466,7 @@ export const DouYinVideoPlayer = {
           false
         ),
       controls: () =>
-        DouYinVideoElementAutoHide("dy-video-videoControlsAutoHide-delayTime", [
+        DouYinVideoElementAutoHide("dy-video-autoHideBottomControls-delayTime", [
           "xg-controls.xgplayer-controls",
           // 搜索页面的视频控件
           ".douyin-player-controls",
@@ -1501,7 +1501,7 @@ export const DouYinVideoPlayer = {
    */
   rightToolBarAutoHide() {
     log.info(`自动隐藏右侧工具栏`);
-    const result = DouYinVideoElementAutoHide("dy-video-titleInfoAutoHide-delayTime", [
+    const result = DouYinVideoElementAutoHide("dy-video-rightToolBarAutoHide-delayTime", [
       ".positionBox",
       // 直播
       '[data-e2e="feed-live"] .douyin-player > div:has(svg path[d="M13.556 17.778a1.778 1.778 0 1 1-3.556 0 1.778 1.778 0 0 1 3.556 0zM19.778 17.778a1.778 1.778 0 1 1-3.556 0 1.778 1.778 0 0 1 3.556 0zM24.222 19.556a1.778 1.778 0 1 0 0-3.556 1.778 1.778 0 0 0 0 3.556z"])',
