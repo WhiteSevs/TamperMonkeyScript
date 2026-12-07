@@ -495,3 +495,4 @@ export const DouYinAwemeApi = {
 - ❌ 只为"更现代"就把对象命名空间重构成 class
 - ❌ 面板 `key` 与 `execMenu` 的 `key` 不一致导致功能静默失效
 - ❌ 在 `init()` 里无幂等保护的重复 `addEventListener` / `defineProperty`
+- ❌ 禁止在函数内使用`void 函数`来调用函数，`void`只可以使用`void 0`来代替`undefined`写法
