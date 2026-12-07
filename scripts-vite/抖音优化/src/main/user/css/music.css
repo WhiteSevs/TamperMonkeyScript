@@ -1,0 +1,35 @@
+/* 为标题区域预留右侧空间，避免与新增下载按钮及原生菜单图标重叠 */
+.collect-music-player > div:nth-child(2) > div:first-child {
+  padding-right: 30px;
+  box-sizing: border-box;
+}
+
+.gm-user-music-download-btn {
+  position: absolute;
+  top: 12px;
+  right: 42px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  color: var(--color-text-t3, rgba(22, 24, 35, 0.6));
+  transition: color 0.15s ease;
+}
+
+.gm-user-music-download-btn:hover {
+  color: var(--color-text-t0, #000);
+}
+
+.gm-user-music-download-btn[data-loading="true"] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.gm-user-music-download-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
