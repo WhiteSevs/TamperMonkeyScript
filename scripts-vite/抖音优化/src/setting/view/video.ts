@@ -68,7 +68,7 @@ export const PanelVideoConfig: PopsPanelContentConfig = {
                     },
                   ],
                   void 0,
-                  "自行选择清晰度"
+                  "优先使用所选清晰度。当前视频不支持时选择可用的较低档位，均不可用时使用智能。"
                 ),
                 UISwitch(
                   "解锁更高画质",
