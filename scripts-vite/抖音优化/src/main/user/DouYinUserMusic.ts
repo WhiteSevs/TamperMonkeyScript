@@ -123,11 +123,11 @@ export const DouYinUserMusic = {
     });
     DOMUtils.on($btn, "click", (event) => {
       DOMUtils.preventEvent(event);
-      void this.handleDownload($card, $btn, false);
+      this.handleDownload($card, $btn, false);
     });
     DOMUtils.on($btn, "contextmenu", (event) => {
       DOMUtils.preventEvent(event);
-      void this.handleDownload($card, $btn, true);
+      this.handleDownload($card, $btn, true);
     });
     return $btn;
   },
