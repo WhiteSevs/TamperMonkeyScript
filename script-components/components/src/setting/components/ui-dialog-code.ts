@@ -212,6 +212,7 @@ export const UIDialogCode = (config?: {
         height: 100%;
         appearance: none;
         resize: none;
+        overflow-y: scroll;
     }
     .pops-content textarea{
         height: 500px;
