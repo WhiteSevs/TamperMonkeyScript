@@ -54,7 +54,6 @@ export const DouYin = {
     Panel.execMenu("dy-apple-removeMetaAppleItunesApp", () => {
       this.removeMetaAppleItunesApp();
     });
-
     Panel.execMenuOnce(
       "dy-common-listenRouterChange",
       () => {
@@ -63,14 +62,16 @@ export const DouYin = {
       void 0,
       false
     );
-
     Panel.execMenuOnce("dy-search-click-to-new-tab", () => {
       return this.navSearchClickToNewTab();
     });
-
     Panel.execMenuOnce("dy-chat-autoKeepTheSparkAlive", () => {
       return DyChat.autoKeepTheSparkAlive();
     });
+    Panel.execMenuOnce("dy-left-navigator-collapse", () => {
+      return this.leftNavigatorCollapse();
+    });
+
     log.info(location.href);
     if (DouYinRouter.isLive()) {
       log.info("Router: 直播");
@@ -288,5 +289,92 @@ export const DouYin = {
       { capture: true, isComposedPath: true, overrideTarget: false }
     );
     return [listener_1.off, listener_2.off];
+  },
+  /**
+   * 收缩左侧导航栏
+   */
+  leftNavigatorCollapse() {
+    log.info(`收缩左侧导航栏`);
+    return addStyle(/*css*/ `
+    :root {
+      --navigation-width: 72px;
+      --navigation-expend-width: 72px;
+    }
+    [data-e2e="douyin-navigation"] {
+      & div:has(> a) {
+        height: unset !important;
+        flex-direction: unset !important;
+        align-items: unset !important;
+      }
+      & a {
+        flex-direction: column !important;
+        padding: 6px 8px !important;
+      }
+      /* 文字容器 */
+      & a > div:nth-child(2) {
+        word-break: unset !important;
+        align-self: center !important;
+      }
+      /* 文字 */
+      & a > div:nth-child(2) span {
+        font-size: 12px !important;
+        line-height: 12px !important;
+      }
+      /* 文字右侧的图标 */
+      & a > div:nth-child(3) {
+        width: unset !important;
+        height: unset !important;
+        flex-shrink: unset !important;
+        justify-content: unset !important;
+        align-items: unset !important;
+        margin: unset !important;
+        display: unset !important;
+      }
+      & > div > div > div > div {
+        margin: 8px 10px 0px !important;
+      }
+      /* 图标 */
+      & a div[style*="background"] {
+        margin-right: 0 !important;
+      }
+      /* 推荐的刷新图标 */
+      & .tab-recommend a >div:last-child,
+        /* 关注的人数提示 */
+        & .tab-follow a >div:last-child {
+        display: none !important;
+      }
+      /* 适配鼠标悬浮的样式 */
+      & .tab-recommend:hover div[style*="background"] {
+        display: none !important;
+      }
+      /* 适配[我的]右上角的小红点 */
+      & .tab-user_self a > div:last-child > div {
+        top: 4px;
+        right: 6px;
+      }
+      /* 适配版权信息 */
+      & [data-e2e="nav-compliance-summary"] {
+        display: none !important;
+      }
+      /* 适配底部按钮 */
+      & #panel-menu {
+        height: unset;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 0px;
+        justify-content: center;
+        align-items: center;
+        & > div:nth-child(2) {
+          display: contents;
+          padding: 0 !important;
+          flex: 0;
+          height: unset;
+          width: unset;
+        }
+      }
+    }
+
+
+    `);
   },
 };

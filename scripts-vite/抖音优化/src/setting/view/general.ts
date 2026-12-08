@@ -205,6 +205,7 @@ export const PanelGeneralConfig: PopsPanelContentConfig = {
                   void 0,
                   "点击搜索框的<code>搜索</code>按钮时，点击视频区域的<code>#话题</code>时，新标签页打开"
                 ),
+                UISwitch("收缩左侧导航栏", "dy-left-navigator-collapse", false),
               ],
             },
             {
