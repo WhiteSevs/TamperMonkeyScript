@@ -175,6 +175,9 @@ export const GoogleSearch = {
         flex-direction: column;
         justify-self: center;
     }
+    #center_col:has(#rso){
+      max-width: unset;
+    }
     /* 隐藏空结果 */
     #rso:not(:has(>script)) > div:empty,
     #rso:not(:has(>script)) > div:not(:has([data-rpos])),
