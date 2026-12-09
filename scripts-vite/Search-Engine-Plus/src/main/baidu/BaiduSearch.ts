@@ -249,6 +249,9 @@ export const BaiduSearch = {
           width: auto;
           float: unset;
         }
+        & .cosc-card-content [class*="company-info_"]{
+          width: 100%;
+        }
       `)}
       /* 顶部输入框居中 */
       .head_wrapper .s_form,
@@ -320,7 +323,8 @@ export const BaiduSearch = {
         & .c-title a[href],
         & [class*="title-box_"],
         & [class*="c-line-"]:has(> a[href][class^="title_"]),
-        & [class*="title-container_"]:has(>.cosc-title a.cosc-title-a){
+        & [class*="title-container_"]:has(>.cosc-title a.cosc-title-a),
+        & .cosc-card .cosc-title a.cosc-title-a{
             background: #f8f8f8;
             width: 100%;
             max-width: unset;
