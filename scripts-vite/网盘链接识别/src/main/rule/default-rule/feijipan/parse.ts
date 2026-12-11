@@ -58,6 +58,23 @@ export class NetDiskParse_feijipan extends ParseFileCore {
       $loading.close();
       return;
     }
+    if (!infoList.length && firstRecommend.fileList.length) {
+      firstRecommend.fileList.forEach((it) => {
+        if (it.type == 1) {
+          infoList.push({
+            name: it.fileName,
+            userId: 0,
+            ...it,
+          });
+        } else {
+          infoList.push({
+            name: it.folderName,
+            userId: 0,
+            ...it,
+          });
+        }
+      });
+    }
     if (!infoList.length) {
       Qmsg.error("没有分享文件");
       $loading.close();
@@ -218,7 +235,7 @@ export class NetDiskParse_feijipan extends ParseFileCore {
         },
       }
     );
-    if (!response.status) {
+    if (!response.isSuccess) {
       return;
     }
     const data = utils.toJSON<FeiJiPanRecommendJSON>(response.data.responseText);
@@ -249,7 +266,7 @@ export class NetDiskParse_feijipan extends ParseFileCore {
         },
       }
     );
-    if (!response.status) {
+    if (!response.isSuccess) {
       return;
     }
     const data = utils.toJSON<FeiJiPanListJSON>(response.data.responseText);
