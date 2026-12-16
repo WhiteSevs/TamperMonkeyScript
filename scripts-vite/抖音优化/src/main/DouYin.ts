@@ -4,6 +4,7 @@ import { DouYinRouter } from "@/router/DouYinRouter";
 import { Panel } from "@components/setting/panel";
 import { CommonUtil } from "@components/utils/CommonUtil";
 import Qmsg from "qmsg";
+import { unsafeWindow } from "ViteGM";
 import { DouYinAccount } from "../account/DouYinAccount";
 import { DouYinHook } from "../hook/DouYinHook";
 import { DouYinBlock } from "./block-frame/DouYinBlock";
@@ -185,6 +186,10 @@ export const DouYin = {
     const callback = () => {
       const beforeUrl = url;
       const currentUrl = window.location.href;
+      if (beforeUrl === currentUrl) {
+        // 同一次跳转可能被多个来源触发（wb_url_change、history.pushState等），去重
+        return;
+      }
       url = currentUrl;
       DouYinRouterChangeData.beforeURL = beforeUrl;
       DouYinRouterChangeData.currentURL = currentUrl;
@@ -197,7 +202,34 @@ export const DouYin = {
       this.init();
     };
     const listener = DOMUtils.on(window, "wb_url_change", callback);
-    return [listener.off];
+    // 直播页面（live.douyin.com）切换直播间、从用户主页进入直播间等情况可能不会触发wb_url_change
+    // 所以额外监听history的变化
+    const history = unsafeWindow.history;
+    const originPushState = history.pushState;
+    const originReplaceState = history.replaceState;
+    const delayCallback = () => {
+      // 等待页面自身的路由处理完毕
+      setTimeout(callback, 0);
+    };
+    history.pushState = function (...args: Parameters<History["pushState"]>) {
+      const result = originPushState.apply(this, args);
+      delayCallback();
+      return result;
+    };
+    history.replaceState = function (...args: Parameters<History["replaceState"]>) {
+      const result = originReplaceState.apply(this, args);
+      delayCallback();
+      return result;
+    };
+    const popStateListener = DOMUtils.on(unsafeWindow, "popstate", delayCallback);
+    return [
+      listener.off,
+      popStateListener.off,
+      () => {
+        history.pushState = originPushState;
+        history.replaceState = originReplaceState;
+      },
+    ];
   },
   /**
    * 新标签页打开搜索结果
