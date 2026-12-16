@@ -1,8 +1,11 @@
 import { DOMUtils, log, utils } from "@/env";
+import { CommentThemePresetMap } from "@/main/DouYinCommentStyle";
 import { DouYinShortCut } from "@/main/DouYinShortCut";
 import { UIDialogCode } from "@components/setting/components/ui-dialog-code";
+import { UIInput } from "@components/setting/components/ui-input";
 import { UIOwn } from "@components/setting/components/ui-own";
 import { UISelect } from "@components/setting/components/ui-select";
+import { UISlider } from "@components/setting/components/ui-slider";
 import { UISwitch } from "@components/setting/components/ui-switch";
 import { UIButton, UIButtonShortCut } from "@components/setting/panel-components";
 import type { PopsPanelContentConfig } from "@whitesev/pops/dist/types/src/components/panel/types/index.js";
@@ -212,6 +215,113 @@ export const PanelGeneralConfig: PopsPanelContentConfig = {
               text: "Url重定向",
               type: "container",
               views: [UISwitch("重定向/home", "douyin-redirect-url-home-to-root", false, void 0, "/home => /")],
+            },
+          ],
+        },
+        {
+          text: "评论/聊天护眼主题",
+          type: "deepMenu",
+          views: [
+            {
+              text: "基础开关",
+              type: "container",
+              views: [
+                UISwitch(
+                  "启用评论/直播聊天/AI抖音样式",
+                  "dy-comment-style-enable",
+                  false,
+                  void 0,
+                  "为视频评论区、详情抽屉、直播间聊天室及 AI 抖音/AI 总结页应用护眼字体与配色主题"
+                ),
+                UISelect<string>(
+                  "预设主题",
+                  "dy-comment-style-preset",
+                  "eyeCare",
+                  [
+                    ...Object.keys(CommentThemePresetMap).map((key) => ({
+                      value: key,
+                      text: CommentThemePresetMap[key].label,
+                    })),
+                    {
+                      value: "custom",
+                      text: "自定义颜色",
+                    },
+                  ],
+                  void 0,
+                  "选择预设配色或切换为自定义颜色"
+                ),
+                UISwitch("正文加粗", "dy-comment-style-bold", false, void 0, "加粗评论与弹幕正文，提升阅读清晰度"),
+                UISwitch(
+                  "聚焦模式（淡化次要信息）",
+                  "dy-comment-style-spotlightMode",
+                  false,
+                  void 0,
+                  "略微压暗用户名、时间、等级徽章等辅助信息，突出正文内容"
+                ),
+                UISlider(
+                  "次要信息可见度",
+                  "dy-comment-style-spotlightOpacity",
+                  65,
+                  20,
+                  100,
+                  void 0,
+                  (value) => `${value}%`,
+                  "仅在开启聚焦模式时生效",
+                  5
+                ),
+              ],
+            },
+            {
+              text: "字体与自定义颜色",
+              type: "container",
+              views: [
+                UIInput(
+                  "字体族",
+                  "dy-comment-style-fontFamily",
+                  '"Microsoft YaHei", "PingFang SC", sans-serif',
+                  "自定义 CSS font-family",
+                  void 0,
+                  '"Microsoft YaHei", "PingFang SC", sans-serif'
+                ),
+                UISlider(
+                  "基础字号",
+                  "dy-comment-style-fontSize",
+                  16,
+                  12,
+                  36,
+                  void 0,
+                  (value) => `${value}px`,
+                  "用户名、时间等基础字号",
+                  1
+                ),
+                UISlider(
+                  "正文字号",
+                  "dy-comment-style-contentFontSize",
+                  20,
+                  14,
+                  48,
+                  void 0,
+                  (value) => `${value}px`,
+                  "评论正文、直播弹幕正文与 AI 回答字号",
+                  1
+                ),
+                UIInput(
+                  "自定义文字颜色",
+                  "dy-comment-style-textColor",
+                  "#2f3e2d",
+                  "预设主题选「自定义颜色」时生效（Hex 格式）",
+                  void 0,
+                  "#2f3e2d"
+                ),
+                UIInput(
+                  "自定义背景颜色",
+                  "dy-comment-style-backgroundColor",
+                  "#f4f1de",
+                  "预设主题选「自定义颜色」时生效（Hex 格式）",
+                  void 0,
+                  "#f4f1de"
+                ),
+              ],
             },
           ],
         },
