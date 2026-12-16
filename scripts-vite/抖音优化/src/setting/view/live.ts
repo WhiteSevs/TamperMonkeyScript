@@ -91,6 +91,13 @@ export const PanelLiveConfig: PopsPanelContentConfig = {
                   },
                 ]),
                 UISwitch("显示直播间在线观众具体人数", "dy-live-showLiveRoomAudienceCount", false),
+                UISwitch(
+                  "限制聊天室消息 DOM 数量",
+                  "dy-live-trimChatRoomNodes",
+                  false,
+                  void 0,
+                  "定时清理直播间聊天区早期消息节点（保留最新 80 条），防止长时间挂机内存泄漏与掉帧"
+                ),
               ],
             },
             {

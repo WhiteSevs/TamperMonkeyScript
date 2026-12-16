@@ -23,6 +23,12 @@ export const DouYinNetWorkHook = {
     Panel.execMenuOnce("dy-video-disableReportPlayRecord", () => {
       return this.disableReportPlayRecord();
     });
+    Panel.execMenuOnce("dy-perf-disablePCDN", () => {
+      return this.disablePCDN();
+    });
+    Panel.execMenuOnce("dy-perf-disableWebRTC", () => {
+      return this.disableWebRTC();
+    });
   },
   /**
    * 篡改未登录时的响应结果
@@ -354,6 +360,56 @@ export const DouYinNetWorkHook = {
     return () => {
       remove();
       nav.sendBeacon = origBeacon;
+    };
+  },
+  /**
+   * 禁用 PCDN 节点调度（拦截 ndcpp.com/sdk/get_peer，强制回退官方 CDN）
+   */
+  disablePCDN() {
+    log.info(`禁用 PCDN 节点调度`);
+    const PCDN_TRACKER_RE = /^https?:\/\/[^/]*ndcpp\.com\/sdk\/get_peer/i;
+    const EMPTY_PEER_RESP = '{"Result":{"nodes":[]}}';
+    const { remove } = this.ajaxHooker.hook((request) => {
+      const urlFixed = typeof request.url === "string" ? CommonUtil.fixUrl(request.url) : "";
+      if (PCDN_TRACKER_RE.test(urlFixed)) {
+        request.abort = true;
+        request.response = (response) => {
+          response.responseText = EMPTY_PEER_RESP;
+          response.text = EMPTY_PEER_RESP;
+        };
+      }
+    });
+    return [remove];
+  },
+  /**
+   * 禁用 WebRTC（防止 WebRTC P2P 占用上行带宽）
+   */
+  disableWebRTC() {
+    log.info(`禁用 WebRTC`);
+    const keys = ["RTCPeerConnection", "webkitRTCPeerConnection", "mozRTCPeerConnection"] as const;
+    const saved = new Map<string, PropertyDescriptor | undefined>();
+    keys.forEach((key) => {
+      if (key in unsafeWindow) {
+        saved.set(key, Object.getOwnPropertyDescriptor(unsafeWindow, key));
+        try {
+          Object.defineProperty(unsafeWindow, key, {
+            value: undefined,
+            writable: true,
+            configurable: true,
+          });
+        } catch (error) {
+          log.error(`禁用 ${key} 失败`, error);
+        }
+      }
+    });
+    return () => {
+      saved.forEach((desc, key) => {
+        try {
+          if (desc) {
+            Object.defineProperty(unsafeWindow, key, desc);
+          }
+        } catch {}
+      });
     };
   },
 };

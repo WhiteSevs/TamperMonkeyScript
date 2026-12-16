@@ -7,6 +7,7 @@ import Qmsg from "qmsg";
 import { DouYinVideoPlayer } from "../video/player/DouYinVideoPlayer";
 import { DouYinLiveBlock } from "./DouYinLiveBlock";
 import { DouYinLiveDanmaku } from "./DouYinLiveDanmaku";
+import { DouYinLiveMessage } from "./DouYinLiveMessage";
 import { DouYinLiveShortCut } from "./DouYinLiveShortCut";
 import { DouYinLivePlayer } from "./player/DouYinLivePlayer";
 
@@ -114,6 +115,9 @@ export const DouYinLive = {
     DOMUtils.onReady(() => {
       Panel.execMenuOnce("live-danmu-shield-rule-enable", async () => {
         return DouYinHook.hookLiveMessageDecoder();
+      });
+      Panel.execMenuOnce("dy-live-trimChatRoomNodes", () => {
+        return DouYinLiveMessage.trimChatRoomNodes();
       });
       Panel.execMenuOnce("live-waitToRemovePauseDialog", () => {
         return this.waitToRemovePauseDialog();
