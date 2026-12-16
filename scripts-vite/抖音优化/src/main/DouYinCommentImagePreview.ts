@@ -1,10 +1,19 @@
 import { addStyle, log } from "@/env";
 import { Panel } from "@components/setting/panel";
 
-const COMMENT_IMAGE_SELECTOR = '[data-e2e="comment-item"] .C7LroK_h img';
+const COMMENT_ITEM_SELECTOR = '[data-e2e="comment-item"]';
+const AVATAR_EXCLUDE_SELECTOR = 'a[href*="/user/"], [class*="avatar" i], [data-e2e*="avatar" i]';
+const PREVIEW_MIN_EDGE = 48;
 const PREVIEW_ID = "dy-comment-image-preview";
 const PREVIEW_MAX_EDGE = 420;
 const PREVIEW_FALLBACK_EDGE = 48;
+
+function isCommentPreviewImage(img: HTMLImageElement): boolean {
+  if (!img.closest(COMMENT_ITEM_SELECTOR)) return false;
+  if (img.closest(AVATAR_EXCLUDE_SELECTOR)) return false;
+  const rect = img.getBoundingClientRect();
+  return Math.max(rect.width || img.width || 0, rect.height || img.height || 0) >= PREVIEW_MIN_EDGE;
+}
 
 interface PreviewInstance {
   container: HTMLDivElement;
@@ -114,7 +123,7 @@ export const DouYinCommentImagePreview = {
       const target = event.target as HTMLElement | null;
       if (!target || target.tagName !== "IMG") return;
       const img = target as HTMLImageElement;
-      if (!img.matches(COMMENT_IMAGE_SELECTOR)) return;
+      if (!isCommentPreviewImage(img)) return;
 
       const source = img.currentSrc || img.src;
       if (!source) return;
