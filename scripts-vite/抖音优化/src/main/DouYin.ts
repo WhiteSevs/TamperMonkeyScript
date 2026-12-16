@@ -8,6 +8,7 @@ import { DouYinAccount } from "../account/DouYinAccount";
 import { DouYinHook } from "../hook/DouYinHook";
 import { DouYinBlock } from "./block-frame/DouYinBlock";
 import { DouYinChannel } from "./channel/DouYinChannel";
+import { DouYinCommentImagePreview } from "./DouYinCommentImagePreview";
 import blockCSS from "./css/block.css?raw";
 import { DouYinGestureBackClearHash } from "./DouYinGestureBackConfig";
 import { DouYinRedirect } from "./DouYinRedirect";
@@ -41,6 +42,7 @@ export const DouYin = {
     DouYinNetWorkHook.init();
     DouYinRedirect.init();
     DouYinBlock.init();
+    DouYinCommentImagePreview.init();
     DouYinShortCut.init();
     Panel.execMenuOnce("watchLoginDialogToClose", () => {
       return DouYinAccount.watchLoginDialogToClose();

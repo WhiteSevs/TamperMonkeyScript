@@ -117,6 +117,24 @@ export const PanelVideoConfig: PopsPanelContentConfig = {
                   "分享->复制链接，复制的内容仅为链接，不包含其它"
                 ),
                 UISwitch(
+                  "评论区图片悬停放大预览",
+                  "dy-comment-image-preview-enable",
+                  false,
+                  void 0,
+                  "鼠标悬停在评论区图片/表情大图上时弹出跟随光标的放大预览浮层"
+                ),
+                UISlider(
+                  "评论图片预览倍数",
+                  "dy-comment-image-preview-scale",
+                  300,
+                  150,
+                  500,
+                  void 0,
+                  (value) => `${value}%`,
+                  "评论区图片悬停放大倍数（最大边限制 420px）",
+                  10
+                ),
+                UISwitch(
                   "自动进入网页全屏",
                   "autoEnterElementFullScreen",
                   false,
