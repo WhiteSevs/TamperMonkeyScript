@@ -484,10 +484,11 @@ const Panel = {
     /** 存储的键 */
     const storageKey = JSON.stringify(keyList);
     if (once) {
-      // 仅执行一次
+      // 仅执行一次（同配置）
       if (this.$data.onceExecMenuData.has(storageKey)) {
         // log.warn(`${storageKey} 键已执行过，请勿重复执行`);
-        return this.$data.onceExecMenuData.get(storageKey)!;
+        const cached = this.$data.onceExecMenuData.get(storageKey)!;
+        return cached;
       }
     }
     /** 所有监听的id列表 */
@@ -556,8 +557,8 @@ const Panel = {
     await valueChangeCallback();
 
     const result: OnceExecMenuStoreData = {
-      checkMenuExec: panelMenuResultsHandler.checkMenuExec.bind(panelMenuResultsHandler),
       keyList: keyList,
+      checkMenuExec: panelMenuResultsHandler.checkMenuExec.bind(panelMenuResultsHandler),
       reload() {
         this.clearStoreNodeList();
         this.execDestoryFnAndClear();
@@ -654,14 +655,19 @@ const Panel = {
     const result = await this.execMenu<T>(key, callback, isReverse, true, isCheckKeyExecWithOr);
     if (listenUrlChange) {
       if (result) {
+        // 移除旧的监听
+        this.removeUrlChangeWithExecMenuOnceListener(key);
         // result可能是新的返回值或者是旧的存储的返回值
         const urlChangeCallback = () => {
           result.reload();
         };
-        // 移除旧的监听
-        this.removeUrlChangeWithExecMenuOnceListener(key);
         // 添加新的监听
-        this.addUrlChangeWithExecMenuOnceListener(key, urlChangeCallback);
+        const { off } = this.addUrlChangeWithExecMenuOnceListener(key, urlChangeCallback);
+        const originClear = result.clear.bind(result);
+        result.clear = () => {
+          off();
+          originClear();
+        };
       }
     }
     return result;
@@ -698,14 +704,19 @@ const Panel = {
         return menuResult;
       })
     );
+    const __keyList = keyList.map(([key]) => key);
     const panelMenuResultsHandler = new PanelMenuResultsHandler({
-      keyList: keyList.map(([key]) => key),
+      keyList: __keyList,
       getValue: (key) => {
         const value = this.getValue<boolean>(key);
         return Boolean(value);
       },
     });
-
+    const groupKey = "more:" + JSON.stringify(keyList);
+    if (once) {
+      const cached = this.$data.onceExecMenuData.get(groupKey);
+      if (cached) return cached;
+    }
     const listenerIdList: number[] = [];
 
     const __destory__ = (removeListener: boolean = false) => {
@@ -759,13 +770,25 @@ const Panel = {
         }
       }
     }
-    return {
+    const handle: OnceExecMenuStoreData = {
+      keyList: __keyList,
+      checkMenuExec: panelMenuResultsHandler.checkMenuExec.bind(panelMenuResultsHandler),
+      reload() {
+        __allExecCallback__();
+      },
       clear() {
         for (const result of results) {
           result?.clear();
         }
         this.execDestoryFnAndClear();
         this.removeValueChangeListener();
+        this.clearOnceExecMenuData(); // 删除 groupKey
+      },
+      clearStoreNodeList: panelMenuResultsHandler.clearStoreNodeList.bind(panelMenuResultsHandler),
+      clearOnceExecMenuData: () => {
+        if (once) {
+          Panel.$data.onceExecMenuData.delete(groupKey);
+        }
       },
       /**
        * 执行销毁函数
@@ -783,6 +806,9 @@ const Panel = {
         __destory__(true);
       },
     };
+
+    this.$data.onceExecMenuData.set(groupKey, handle);
+    return handle;
   },
 
   /**
@@ -876,7 +902,7 @@ const Panel = {
    */
   removeUrlChangeWithExecMenuOnceListener(key: string | string[]) {
     key = this.transformKey(key);
-    this.$data.urlChangeReloadMenuExecOnce.delete(key);
+    return this.$data.urlChangeReloadMenuExecOnce.delete(key);
   },
   /**
    * 判断是否有触发url改变的监听
