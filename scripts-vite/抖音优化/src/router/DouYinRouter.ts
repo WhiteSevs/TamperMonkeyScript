@@ -11,7 +11,29 @@ export const DouYinRouter = {
    * 直播
    */
   isLive(href?: string) {
-    return RouterUtil.hostName("live.douyin.com").r() || this.isFollowLive(href) || this.isRootLive(href);
+    return (
+      RouterUtil.hostName("live.douyin.com").r() ||
+      this.isFollowLive(href) ||
+      this.isRootLive(href) ||
+      this.isPortalLive(href)
+    );
+  },
+  /**
+   * 在当前页面（例如用户主页）以浮层形式打开的直播间
+   *
+   * 地址栏不会跳转到live.douyin.com，而是追加了live_web_rid参数
+   *
+   * + /user/self?live_web_rid=xxx
+   */
+  isPortalLive(href?: string) {
+    if (!this.isIndex(href)) {
+      return false;
+    }
+    try {
+      return new URL(href ?? window.location.href).searchParams.has("live_web_rid");
+    } catch {
+      return false;
+    }
   },
   isLiveUCenter() {
     return this.isLive() && RouterUtil.builder().pathnameStartsWith("/ucenter/").r();
