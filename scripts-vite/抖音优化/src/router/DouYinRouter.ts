@@ -26,14 +26,7 @@ export const DouYinRouter = {
    * + /user/self?live_web_rid=xxx
    */
   isPortalLive(href?: string) {
-    if (!this.isIndex(href)) {
-      return false;
-    }
-    try {
-      return new URL(href ?? window.location.href).searchParams.has("live_web_rid");
-    } catch {
-      return false;
-    }
+    return this.isIndex(href) && RouterUtil.builder(href).searchParams("live_web_rid").r();
   },
   isLiveUCenter() {
     return this.isLive() && RouterUtil.builder().pathnameStartsWith("/ucenter/").r();
