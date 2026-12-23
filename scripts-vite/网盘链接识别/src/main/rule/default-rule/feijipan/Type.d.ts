@@ -55,15 +55,33 @@ export type FeiJiPanRecommendJSON = {
       contract: null;
       type: null;
     };
-    fileList: {
-      folderDesc: string;
-      updTime: string;
-      folderIcon: string;
-      folderName: string;
-      type: number;
-      fileType: number;
-      folderId: number;
-    }[];
+    fileList: (
+      | {
+          folderDesc: string;
+          updTime: string;
+          folderIcon: string;
+          folderName: string;
+          type: 2;
+          fileType: number;
+          folderId: number;
+        }
+      | {
+          iconId: number;
+          fileName: string;
+          fileSaves: number;
+          fileStars: number;
+          type: 1;
+          fileComments: number;
+          fileSize: number;
+          updTime: string;
+          fileIcon: string;
+          fileDownloads: number;
+          fileUrl: null;
+          fileLikes: number;
+          fileType: 1;
+          fileId: number;
+        }
+    )[];
     type: number;
     preview: number;
   }[];
@@ -80,7 +98,7 @@ export type FeiJiPanListJSON = {
   list: {
     folderDesc?: string;
     updTime: string;
-    sortId: number;
+    // sortId: number;
     folderIcon?: string;
     name: string;
     folderName?: string;

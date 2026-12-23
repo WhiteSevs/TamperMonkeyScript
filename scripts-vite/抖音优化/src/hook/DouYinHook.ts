@@ -92,10 +92,14 @@ export const DouYinHook = {
 
     /**
      * @returns
-     * + true 阻止触发
+     * + true 阻止事件传播
      */
     const callback = (keyboardEvent: KeyboardEvent) => {
-      let flag = false;
+      /**
+       * + true 阻止事件传播
+       * + false 不阻止事件传播
+       */
+      let stopPropagation = false;
       /** 键值字符串 */
       const code = keyboardEvent.code;
       /** 组合键列表 */
@@ -115,17 +119,24 @@ export const DouYinHook = {
 
       if (isIgnore()) {
         // 忽略
-        flag = false;
-        return flag;
+        stopPropagation = false;
+        return stopPropagation;
       }
 
       let keyboardConfigList: {
         enableKey: string;
+        /**
+         * 任意一个键值匹配即可
+         */
         code: string[];
+        /**
+         * 全部命中才行
+         */
         otherCodeList?: KeyboardOtherCodeName[];
         /**
+         * 当`code`、`otherCodeList`和`enableKey`都符合才会触发该回调
          * @returns
-         * + true: 自动阻止触发
+         * + true: 阻止事件传播
          */
         callback?: (option: {
           code: string;
@@ -138,6 +149,7 @@ export const DouYinHook = {
           enableKey: "dy-keyboard-hook-likeOrDislike",
           code: ["KeyZ", "Space"],
           callback(option) {
+            // 点赞直接忽略
             if (option.code === "KeyZ") return true;
             // 必须是空格时才执行下面的
             if (option.code !== "Space") return;
@@ -335,39 +347,42 @@ export const DouYinHook = {
       }
       keyboardConfigList = otherKeyboardConfigList.concat(keyboardConfigList);
       for (let index = 0; index < keyboardConfigList.length; index++) {
-        const keyboardConfig = keyboardConfigList[index];
-        if (keyboardConfig.code.includes(code)) {
-          // code 匹配
-          if (Array.isArray(keyboardConfig.otherCodeList)) {
-            const findValue = keyboardConfig.otherCodeList.find((item) => !otherCodeList.includes(item));
-            if (findValue) {
-              // otherCodeList 不匹配
-              continue;
-            }
-          }
-          if (!Panel.getValue(keyboardConfig.enableKey)) {
-            // 未启用
+        const config = keyboardConfigList[index];
+        if (!config.code.includes(code)) {
+          // code没有符合的
+          continue;
+        }
+        if (Array.isArray(config.otherCodeList) && config.otherCodeList.length) {
+          // 有otherCodeList
+          const findOtherCode = config.otherCodeList.find((it) => !otherCodeList.includes(it));
+          if (findOtherCode) {
+            // 触发里没有该otherCodeList
             continue;
           }
-          if (typeof keyboardConfig.callback === "function") {
-            const result = keyboardConfig.callback({
-              code: code,
-              otherCodeList: otherCodeList,
-              keyboardEvent,
-            });
-            if (result == null) {
-              // 忽略
-              continue;
-            } else if (typeof result === "boolean" && result) {
-              // 阻止触发
-            }
-          }
-          // 阻止触发
-          flag = true;
-          break;
         }
+        if (!Panel.getValue(config.enableKey)) {
+          // 菜单未启用
+          continue;
+        }
+        // 执行回调
+        if (typeof config.callback === "function") {
+          const result = config.callback({
+            code: code,
+            otherCodeList: otherCodeList,
+            keyboardEvent,
+          });
+          if (result == null) {
+            // 忽略
+            continue;
+          } else if (typeof result === "boolean" && result) {
+            // 阻止触发
+          }
+        }
+        // 阻止触发
+        stopPropagation = true;
+        break;
       }
-      return flag;
+      return stopPropagation;
     };
     const listener = DOMUtils.on(
       document,

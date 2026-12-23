@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         抖音优化
 // @namespace    https://github.com/WhiteSevs/TamperMonkeyScript
-// @version      2026.12.8
+// @version      2026.12.23
 // @author       WhiteSevs
 // @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度（支持自动降档）、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、手机模式、自定义视频和评论区背景色、收藏音乐下载等
 // @license      GPL-3.0-only
@@ -1309,8 +1309,8 @@
         });
       await valueChangeCallback();
       const result = {
-        checkMenuExec: panelMenuResultsHandler.checkMenuExec.bind(panelMenuResultsHandler),
         keyList,
+        checkMenuExec: panelMenuResultsHandler.checkMenuExec.bind(panelMenuResultsHandler),
         reload() {
           this.clearStoreNodeList();
           this.execDestoryFnAndClear();
@@ -1364,11 +1364,16 @@
       const result = await this.execMenu(key, callback, isReverse, true, isCheckKeyExecWithOr);
       if (listenUrlChange) {
         if (result) {
+          this.removeUrlChangeWithExecMenuOnceListener(key);
           const urlChangeCallback = () => {
             result.reload();
           };
-          this.removeUrlChangeWithExecMenuOnceListener(key);
-          this.addUrlChangeWithExecMenuOnceListener(key, urlChangeCallback);
+          const { off } = this.addUrlChangeWithExecMenuOnceListener(key, urlChangeCallback);
+          const originClear = result.clear.bind(result);
+          result.clear = () => {
+            off();
+            originClear();
+          };
         }
       }
       return result;
@@ -1394,13 +1399,19 @@
           );
         })
       );
+      const __keyList = keyList.map(([key]) => key);
       const panelMenuResultsHandler = new PanelMenuResultsHandler({
-        keyList: keyList.map(([key]) => key),
+        keyList: __keyList,
         getValue: (key) => {
           const value = this.getValue(key);
           return Boolean(value);
         },
       });
+      const groupKey = "more:" + JSON.stringify(keyList);
+      if (once) {
+        const cached = this.$data.onceExecMenuData.get(groupKey);
+        if (cached) return cached;
+      }
       const listenerIdList = [];
       const __destory__ = (removeListener = false) => {
         panelMenuResultsHandler.clearStoreNodeList();
@@ -1436,11 +1447,21 @@
             this.addUrlChangeWithExecMenuOnceListener(result.keyList, urlChangeCallback);
           }
         }
-      return {
+      const handle = {
+        keyList: __keyList,
+        checkMenuExec: panelMenuResultsHandler.checkMenuExec.bind(panelMenuResultsHandler),
+        reload() {
+          __allExecCallback__();
+        },
         clear() {
           for (const result of results) result?.clear();
           this.execDestoryFnAndClear();
           this.removeValueChangeListener();
+          this.clearOnceExecMenuData();
+        },
+        clearStoreNodeList: panelMenuResultsHandler.clearStoreNodeList.bind(panelMenuResultsHandler),
+        clearOnceExecMenuData: () => {
+          if (once) Panel.$data.onceExecMenuData.delete(groupKey);
         },
         execDestoryFnAndClear() {
           for (const result of results) result?.execDestoryFnAndClear();
@@ -1451,6 +1472,8 @@
           __destory__(true);
         },
       };
+      this.$data.onceExecMenuData.set(groupKey, handle);
+      return handle;
     },
     async execMoreMenuOnce(menus, allExecCallback, isReverse = false, listenUrlChange = false) {
       return await this.execMoreMenu(menus, allExecCallback, isReverse, true, listenUrlChange);
@@ -1491,7 +1514,7 @@
     },
     removeUrlChangeWithExecMenuOnceListener(key) {
       key = this.transformKey(key);
-      this.$data.urlChangeReloadMenuExecOnce.delete(key);
+      return this.$data.urlChangeReloadMenuExecOnce.delete(key);
     },
     hasUrlChangeWithExecMenuOnceListener(key) {
       key = this.transformKey(key);
@@ -2384,6 +2407,176 @@
     if (Object.hasOwn(queue, "push")) queue.push(entry);
     else queue.unshift(entry);
   }
+  var FIREFOX_HEVC_CHUNK = "douyin_optimization_firefox_hevc";
+  var firefoxHevcQueues = new WeakSet();
+  var HIGH_QUALITY_GEARS = [
+    "adapt_lowest_1440_1",
+    "adapt_lower_1440_1",
+    "adapt_lowest_4_1",
+    "adapt_lower_4_1",
+    "adapt_lowest_hdr_4_1",
+  ];
+  function isFirefoxPlaybackConfigSource(source) {
+    return (
+      source.includes("disableCacheHit") &&
+      source.includes("bitRateList") &&
+      source.includes("playApiH265") &&
+      source.includes("codecType")
+    );
+  }
+  function is2kOrHigherHevcTrack(track) {
+    if (track?.isH265 !== 1) return false;
+    const gear = track.gearName;
+    if (typeof gear === "string") {
+      if (HIGH_QUALITY_GEARS.some((name) => gear.includes(name))) return true;
+      if (gear.includes("normal_1440_0") || /(?:^|_)(?:1080|720|540|480|360)_/.test(gear)) return false;
+    }
+    const width = Number(track.width);
+    const height = Number(track.height);
+    return (
+      Number.isFinite(width) &&
+      Number.isFinite(height) &&
+      width > 0 &&
+      height > 0 &&
+      (Math.min(width, height) >= 1440 || Math.max(width, height) >= 2560)
+    );
+  }
+  function hookFirefoxHevc(page, scriptInfo) {
+    if (page.location.hostname !== "www.douyin.com" && page.location.hostname !== "douyin.com") return;
+    const ua = page.navigator.userAgent;
+    if (!/\bFirefox\/\d+/.test(ua) || /\b(?:Mobile|Tablet|Android)\b/.test(ua)) return;
+    if (scriptInfo && "injectInto" in scriptInfo && scriptInfo.injectInto === "content") {
+      log.warn("检测到 content 隔离沙箱注入模式，Firefox 沿用原画质策略");
+      return;
+    }
+    if (typeof globalThis.cloneInto === "function")
+      try {
+        if (!({} instanceof page.Object)) {
+          log.warn("当前处于 Firefox 隔离沙箱上下文，沿用原画质策略");
+          return;
+        }
+      } catch (error) {
+        log.warn("无法确认 Firefox 页面上下文，沿用原画质策略", error);
+        return;
+      }
+    const queue = (page.webpackChunkdouyin_web ??= []);
+    if (!Array.isArray(queue) || firefoxHevcQueues.has(queue)) return;
+    firefoxHevcQueues.add(queue);
+    const factoriesWrapped = new WeakMap();
+    const buildersWrapped = new WeakMap();
+    let warnedProbe = false;
+    let reported = false;
+    function passedHevcProbe() {
+      try {
+        const raw = page.localStorage.getItem("IS_SUPPORT_HEVC_TEST_1");
+        if (!raw) return false;
+        const probe = JSON.parse(raw);
+        return probe?.has_detect === true && probe?.is_support === true && probe?.pure_support === true;
+      } catch {
+        if (!warnedProbe) {
+          warnedProbe = true;
+          log.warn("无法读取抖音的 HEVC 检测结果，Firefox 沿用原画质策略");
+        }
+        return false;
+      }
+    }
+    function wrapConfigBuilder(value) {
+      if (typeof value !== "function") return value;
+      if (buildersWrapped.has(value)) return buildersWrapped.get(value);
+      if (!isFirefoxPlaybackConfigSource(Function.prototype.toString.call(value))) {
+        buildersWrapped.set(value, value);
+        return value;
+      }
+      const previousOverrides = new Set();
+      const wrapped = new Proxy(value, {
+        apply(target, self, args) {
+          const input = args[0];
+          const id = input?.awemeInfo?.awemeId;
+          if (!input || typeof id !== "string" || !id) return Reflect.apply(target, self, args);
+          const tracks = input.awemeInfo?.video?.bitRateList;
+          const override =
+            (input.abtestData?.use265HardParse ?? 0) === 0 &&
+            Array.isArray(tracks) &&
+            tracks.some(is2kOrHigherHevcTrack) &&
+            passedHevcProbe();
+          const changed = previousOverrides.has(id) !== override;
+          if (!override && !changed) return Reflect.apply(target, self, args);
+          const options = { ...input };
+          if (changed) options.disableCacheHit = true;
+          if (override)
+            options.abtestData = {
+              ...input.abtestData,
+              use265HardParse: 1,
+            };
+          const result = Reflect.apply(target, self, [options, ...args.slice(1)]);
+          if (changed) {
+            if (override) previousOverrides.add(id);
+            else previousOverrides.delete(id);
+          }
+          if (
+            !reported &&
+            override &&
+            result?.codecType === "h265" &&
+            Array.isArray(result.definition?.list) &&
+            result.definition.list.some(is2kOrHigherHevcTrack)
+          ) {
+            reported = true;
+            log.info("Firefox 已通过抖音的 HEVC 实播检测，选流结果包含 2K 及以上 HEVC 轨道");
+          }
+          return result;
+        },
+      });
+      buildersWrapped.set(value, wrapped);
+      return wrapped;
+    }
+    function wrapFactory(candidate) {
+      if (typeof candidate !== "function" || candidate.length < 3) return candidate;
+      const factory = candidate;
+      const cached = factoriesWrapped.get(factory);
+      if (cached) return cached;
+      if (!isFirefoxPlaybackConfigSource(Function.prototype.toString.call(factory))) return factory;
+      const wrapped = function (module, exports, require) {
+        const defineExports = require.d;
+        const defineWrapped = function (output, getters) {
+          if (output !== exports) return Reflect.apply(defineExports, this, [output, getters]);
+          const replacements = { ...getters };
+          for (const name of Object.keys(replacements)) {
+            const getter = replacements[name];
+            replacements[name] = function () {
+              return wrapConfigBuilder(Reflect.apply(getter, this, []));
+            };
+          }
+          return Reflect.apply(defineExports, this, [output, replacements]);
+        };
+        const requireForBuilder = new Proxy(require, {
+          get(target, key, receiver) {
+            return key === "d" ? defineWrapped : Reflect.get(target, key, receiver);
+          },
+        });
+        return Reflect.apply(factory, this, [module, exports, requireForBuilder]);
+      };
+      factoriesWrapped.set(factory, wrapped);
+      factoriesWrapped.set(wrapped, wrapped);
+      return wrapped;
+    }
+    const install = (require) => {
+      const factories = require.m;
+      if (!factories || typeof factories !== "object") return;
+      for (const id of Object.keys(factories)) {
+        const original = factories[id];
+        const wrapped = wrapFactory(original);
+        if (wrapped !== original) Reflect.set(factories, id, wrapped);
+      }
+      require.m = new Proxy(factories, {
+        set(target, key, value) {
+          return Reflect.set(target, key, typeof key === "string" ? wrapFactory(value) : value);
+        },
+      });
+    };
+    const entry = [[FIREFOX_HEVC_CHUNK], {}, install];
+    if (Object.hasOwn(queue, "push")) queue.push(entry);
+    else queue.unshift(entry);
+  }
   var DouYinNetWorkHook = {
     __ajaxHooker: null,
     get ajaxHooker() {
@@ -2426,6 +2619,7 @@
     hookVideoQuality() {
       log.info(`篡改显示视频清晰度，让其显示最高清晰度`);
       hookEdgeHevcWarmup(_unsafeWindow);
+      hookFirefoxHevc(_unsafeWindow, _GM_info);
       const FAKE_RENDERER = "NVIDIA GeForce RTX 4080/PCIe/SSE2";
       const FAKE_VENDOR = "NVIDIA Corporation";
       if (_unsafeWindow.MediaCapabilities && _unsafeWindow.MediaCapabilities.prototype.decodingInfo) {
@@ -3155,7 +3349,15 @@
       return RouterUtil.builder(href).hostName("www.douyin.com").or(href).hostName("douyin.com").r();
     },
     isLive(href) {
-      return RouterUtil.hostName("live.douyin.com").r() || this.isFollowLive(href) || this.isRootLive(href);
+      return (
+        RouterUtil.hostName("live.douyin.com").r() ||
+        this.isFollowLive(href) ||
+        this.isRootLive(href) ||
+        this.isPortalLive(href)
+      );
+    },
+    isPortalLive(href) {
+      return this.isIndex(href) && RouterUtil.builder(href).searchParams("live_web_rid").r();
     },
     isLiveUCenter() {
       return this.isLive() && RouterUtil.builder().pathnameStartsWith("/ucenter/").r();
@@ -4228,7 +4430,7 @@
       };
       let timeId;
       const callback = (keyboardEvent) => {
-        let flag = false;
+        let stopPropagation = false;
         const code = keyboardEvent.code;
         const otherCodeList = [];
         if (keyboardEvent.ctrlKey) otherCodeList.push("ctrl");
@@ -4236,8 +4438,8 @@
         if (keyboardEvent.metaKey) otherCodeList.push("meta");
         if (keyboardEvent.shiftKey) otherCodeList.push("shift");
         if (isIgnore()) {
-          flag = false;
-          return flag;
+          stopPropagation = false;
+          return stopPropagation;
         }
         let keyboardConfigList = [
           {
@@ -4434,27 +4636,26 @@
         }
         keyboardConfigList = otherKeyboardConfigList.concat(keyboardConfigList);
         for (let index = 0; index < keyboardConfigList.length; index++) {
-          const keyboardConfig = keyboardConfigList[index];
-          if (keyboardConfig.code.includes(code)) {
-            if (Array.isArray(keyboardConfig.otherCodeList)) {
-              if (keyboardConfig.otherCodeList.find((item) => !otherCodeList.includes(item))) continue;
-            }
-            if (!Panel.getValue(keyboardConfig.enableKey)) continue;
-            if (typeof keyboardConfig.callback === "function") {
-              const result = keyboardConfig.callback({
-                code,
-                otherCodeList,
-                keyboardEvent,
-              });
-              if (result == null) continue;
-              else if (typeof result === "boolean" && result) {
-              }
-            }
-            flag = true;
-            break;
+          const config = keyboardConfigList[index];
+          if (!config.code.includes(code)) continue;
+          if (Array.isArray(config.otherCodeList) && config.otherCodeList.length) {
+            if (config.otherCodeList.find((it) => !otherCodeList.includes(it))) continue;
           }
+          if (!Panel.getValue(config.enableKey)) continue;
+          if (typeof config.callback === "function") {
+            const result = config.callback({
+              code,
+              otherCodeList,
+              keyboardEvent,
+            });
+            if (result == null) continue;
+            else if (typeof result === "boolean" && result) {
+            }
+          }
+          stopPropagation = true;
+          break;
         }
-        return flag;
+        return stopPropagation;
       };
       return domUtils.on(
         document,
@@ -14508,21 +14709,23 @@
     listenRouterChange() {
       log.info(`监听Router重载`);
       let url = window.location.href;
-      const callback = () => {
-        const beforeUrl = url;
-        const currentUrl = window.location.href;
-        url = currentUrl;
-        DouYinRouterChangeData.beforeURL = beforeUrl;
-        DouYinRouterChangeData.currentURL = currentUrl;
-        log.success(`Router Change Before: ` + beforeUrl);
-        log.success(`Router Change Now: ` + currentUrl);
-        Panel.emitUrlChangeWithExecMenuOnceEvent({
-          url: currentUrl,
-          beforeUrl,
-        });
-        this.init();
-      };
-      return [domUtils.on(window, "wb_url_change", callback).off];
+      return [
+        domUtils.on(window, "wb_url_change", () => {
+          const beforeUrl = url;
+          const currentUrl = window.location.href;
+          url = currentUrl;
+          DouYinRouterChangeData.beforeURL = beforeUrl;
+          DouYinRouterChangeData.currentURL = currentUrl;
+          if (DouYinRouterChangeData.beforeURL == DouYinRouterChangeData.currentURL) return;
+          log.success(`Router Change Before: ` + beforeUrl);
+          log.success(`Router Change Now: ` + currentUrl);
+          Panel.emitUrlChangeWithExecMenuOnceEvent({
+            url: currentUrl,
+            beforeUrl,
+          });
+          this.init();
+        }).off,
+      ];
     },
     navSearchClickToNewTab() {
       log.info(`新标签页打开搜索结果`);

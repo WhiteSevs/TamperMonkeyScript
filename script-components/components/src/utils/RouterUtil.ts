@@ -273,7 +273,7 @@ class RouterBuilder {
   /**
    * 搜索参数
    * @param name 搜索key
-   * @param value 搜索value，如果string、number、boolean（自动转string），则是same，如果是RegExp，则是match
+   * @param value （可选）额外搜索value，如果是string、number、boolean（自动转string）类型，则是same，如果是RegExp，则是match
    */
   searchParams(name: string, value?: string | number | boolean | RegExp) {
     this.__searchParams.value.add({

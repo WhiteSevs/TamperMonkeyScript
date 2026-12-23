@@ -182,12 +182,15 @@ export const DouYin = {
   listenRouterChange() {
     log.info(`监听Router重载`);
     let url = window.location.href;
-    const callback = () => {
+    const listener = DOMUtils.on(window, "wb_url_change", () => {
       const beforeUrl = url;
       const currentUrl = window.location.href;
       url = currentUrl;
       DouYinRouterChangeData.beforeURL = beforeUrl;
       DouYinRouterChangeData.currentURL = currentUrl;
+      if (DouYinRouterChangeData.beforeURL == DouYinRouterChangeData.currentURL) {
+        return;
+      }
       log.success(`Router Change Before: ` + beforeUrl);
       log.success(`Router Change Now: ` + currentUrl);
       Panel.emitUrlChangeWithExecMenuOnceEvent({
@@ -195,8 +198,7 @@ export const DouYin = {
         beforeUrl: beforeUrl,
       });
       this.init();
-    };
-    const listener = DOMUtils.on(window, "wb_url_change", callback);
+    });
     return [listener.off];
   },
   /**
