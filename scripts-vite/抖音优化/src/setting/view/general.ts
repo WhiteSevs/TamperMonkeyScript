@@ -213,6 +213,40 @@ export const PanelGeneralConfig: PopsPanelContentConfig = {
               type: "container",
               views: [UISwitch("重定向/home", "douyin-redirect-url-home-to-root", false, void 0, "/home => /")],
             },
+            {
+              text: "性能优化",
+              type: "container",
+              views: [
+                UISwitch(
+                  "禁用 PCDN 调度",
+                  "dy-perf-disablePCDN",
+                  false,
+                  void 0,
+                  "拦截 ndcpp.com/sdk/get_peer 节点调度，强制回退官方 CDN，缓解加载转圈与卡顿"
+                ),
+                UISwitch(
+                  "禁用 WebRTC",
+                  "dy-perf-disableWebRTC",
+                  false,
+                  void 0,
+                  "在抖音页面下禁用 RTCPeerConnection，防止 WebRTC P2P 占用上行带宽"
+                ),
+                UISwitch(
+                  "后台标签页降频",
+                  "dy-perf-throttleHiddenRAF",
+                  false,
+                  void 0,
+                  "切至后台标签页时降低 requestAnimationFrame 帧率以省电降 CPU，不影响听直播声音"
+                ),
+                UISwitch(
+                  "禁用毛玻璃与 3K 三屏画布",
+                  "dy-perf-disableBackdropAndTripleCanvas",
+                  false,
+                  void 0,
+                  "移除高耗 GPU 的 backdrop-filter 并隐藏 douyin-player-triple-video-canvas"
+                ),
+              ],
+            },
           ],
         },
         {

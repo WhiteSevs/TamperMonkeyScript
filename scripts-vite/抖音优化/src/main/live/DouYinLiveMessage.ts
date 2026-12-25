@@ -43,4 +43,26 @@ export const DouYinLiveMessage = {
   execFilter(messageInst: any, method: string) {
     return DouYinLiveMessageFilter.checkMessageFilter(messageInst, method);
   },
+  /**
+   * 定时裁剪直播间聊天区早期消息 DOM 节点，防止长时间挂机内存泄漏
+   */
+  trimChatRoomNodes(maxNodes = 80) {
+    log.info(`启用直播间聊天室消息 DOM 裁剪（最多保留 ${maxNodes} 条）`);
+    const timerId = window.setInterval(() => {
+      if (!DouYinRouter.isLive()) return;
+      const $chatroom = document.querySelector("#chatroom");
+      if (!$chatroom) return;
+      const items = $chatroom.querySelectorAll("[data-index]");
+      if (items.length <= maxNodes) return;
+      const removeCount = items.length - maxNodes;
+      for (let i = 0; i < removeCount; i++) {
+        items[i].remove();
+      }
+    }, 5000);
+    return [
+      () => {
+        window.clearInterval(timerId);
+      },
+    ];
+  },
 };

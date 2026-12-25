@@ -6,6 +6,7 @@ import { DouYinElementUtil } from "@/utils/DouYinElementUtil";
 import { OriginPrototype } from "@components/env.base";
 import { Hook } from "@components/hook/Hook";
 import { Panel } from "@components/setting/panel";
+import { unsafeWindow } from "ViteGM";
 
 export const DouYinHook = {
   $data: {
@@ -24,6 +25,9 @@ export const DouYinHook = {
     });
     Panel.execMenu("dy-cookie-remove__ac__", () => {
       this.removeCookie();
+    });
+    Panel.execMenuOnce("dy-perf-throttleHiddenRAF", () => {
+      return this.throttleHiddenRAF();
     });
     // if (DouYinRouter.isLive()) {
     //   Panel.execMenuOnce("live-danmu-shield-rule-enable", () => {
@@ -524,5 +528,27 @@ export const DouYinHook = {
         decoder.decode = decode;
       },
     ];
+  },
+  /**
+   * 后台标签页降频 requestAnimationFrame（不影响后台听直播声音）
+   */
+  throttleHiddenRAF() {
+    log.info(`启用后台标签页降频`);
+    const rawRAF = unsafeWindow.requestAnimationFrame;
+    if (typeof rawRAF !== "function") {
+      return;
+    }
+    const boundRawRAF = rawRAF.bind(unsafeWindow);
+    unsafeWindow.requestAnimationFrame = function (callback: FrameRequestCallback) {
+      if (document.hidden) {
+        return unsafeWindow.setTimeout(() => {
+          callback(typeof performance !== "undefined" ? performance.now() : Date.now());
+        }, 500);
+      }
+      return boundRawRAF(callback);
+    };
+    return () => {
+      unsafeWindow.requestAnimationFrame = rawRAF;
+    };
   },
 };
