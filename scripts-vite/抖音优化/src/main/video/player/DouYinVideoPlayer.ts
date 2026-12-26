@@ -168,47 +168,168 @@ export const DouYinVideoPlayer = {
       `)
       );
     } else if (mode === "mouseEnterShow") {
+      const delayTimeKey = "dy-video-fullScreen-mouseEnterShow-delayTime";
+      const delayTime = Panel.getDynamicValue<number>(delayTimeKey, Panel.getDefaultValue(delayTimeKey) ?? 3000);
+      const getDelay = () => Math.max(0, Number(delayTime.value ?? 3000));
+
+      const UI_IDLE = "dy-immersive-ui-idle";
+      const CURSOR_IDLE = "dy-immersive-cursor-idle";
+
+      // 鼠标悬停在这些区域时不隐藏（底部文案区、底部附加标签 + 右侧工具栏）
+      const KEEP_SELECTORS = [
+        // 视频信息
+        "#video-info-wrap",
+        // 播放器底部的信息，如：点击推荐
+        ".player-position-box-bottom",
+        ".basePlayerContainer .player-position-box-bottom",
+        // 左下角“共xx人推荐”/点击推荐标签、购物锚点、标题上方标签（每周精选/游戏评分等）
+        ".xgplayer-recommend-tag",
+        '[class*="recommend-tag"]',
+        ".xgplayer-shop-anchor",
+        "span:has(+#video-info-wrap):has(img)",
+        "span:has(+div #video-info-wrap):has(img)",
+        '.douyin-player > div > div:has(img[src*="/game_center/"]):not(:has(#video-info-wrap))',
+        // 右侧工具栏
+        ".positionBox",
+        // 直播
+        '[data-e2e="feed-live"] .douyin-player > div:has([aria-label*="直播"])',
+      ];
+
+      // 空闲时需要隐藏的全部界面元素
+      const OVERLAYS = [
+        ...KEEP_SELECTORS,
+        // 视频控件（兼容旧版 xg-controls 与新版 .douyin-player-controls）
+        "xg-controls",
+        "xg-controls.xgplayer-controls",
+        ".douyin-player-controls",
+        // 直播右侧更多按钮
+        '[data-e2e="feed-live"] .douyin-player > div:has(svg path[d="M13.556 17.778a1.778 1.778 0 1 1-3.556 0 1.778 1.778 0 0 1 3.556 0zM19.778 17.778a1.778 1.778 0 1 1-3.556 0 1.778 1.778 0 0 1 3.556 0zM24.222 19.556a1.778 1.778 0 1 0 0-3.556 1.778 1.778 0 0 0 0 3.556z"])',
+      ];
+
+      const UI_PREFIX = `html.${UI_IDLE}.${UI_IDLE}.${UI_IDLE}`;
+      const CURSOR_PREFIX = `html.${CURSOR_IDLE}.${CURSOR_IDLE}.${CURSOR_IDLE}`;
+
       result.push(
         addStyle(/*css*/ `
-        ${[
-          // 自动隐藏
-          // 视频信息
-          "#video-info-wrap",
-          // 播放器底部的信息，如：点击推荐
-          ".basePlayerContainer .player-position-box-bottom",
-          // 直播
-          '[data-e2e="feed-live"] .douyin-player > div:has([aria-label*="直播"])',
-          // 视频控件
-          `xg-controls.xgplayer-controls`,
-          // 右侧工具栏
-          `[data-e2e="feed-live"] .douyin-player-controls`,
-          ".positionBox",
-          // 直播
-          '[data-e2e="feed-live"] .douyin-player > div:has(svg path[d="M13.556 17.778a1.778 1.778 0 1 1-3.556 0 1.778 1.778 0 0 1 3.556 0zM19.778 17.778a1.778 1.778 0 1 1-3.556 0 1.778 1.778 0 0 1 3.556 0zM24.222 19.556a1.778 1.778 0 1 0 0-3.556 1.778 1.778 0 0 0 0 3.556z"])',
-        ].join(",")}{
+        ${OVERLAYS.join(",\n        ")}{
+          transition: opacity 0.2s ease !important;
+        }
+        ${UI_PREFIX} ${OVERLAYS.join(`,\n        ${UI_PREFIX} `)}{
           opacity: 0 !important;
         }
-        ${[
-          // 鼠标移入显示
-          // 视频信息
-          ".playerContainer:not(:has(.xgplayer-inactive)):hover #video-info-wrap",
-          // 播放器底部的信息，如：点击推荐
-          ".playerContainer:not(:has(.xgplayer-inactive)):hover .basePlayerContainer .player-position-box-bottom",
-          // 直播
-          '[data-e2e="feed-live"]:hover [data-e2e="basicPlayer"] > div:has([aria-label*="直播"])',
-          '[data-e2e="feed-live"]:hover .douyin-player > div:has([aria-label*="直播"])',
-          // 视频控件
-          ".playerContainer:not(:has(.xgplayer-inactive)):hover xg-controls.xgplayer-controls",
-          // 右侧工具栏
-          '[data-e2e="feed-live"]:hover .douyin-player-controls',
-          ".playerContainer:not(:has(.xgplayer-inactive)):hover .positionBox",
-          // 直播
-          '[data-e2e="feed-live"]:hover .douyin-player > div:has(svg path[d="M13.556 17.778a1.778 1.778 0 1 1-3.556 0 1.778 1.778 0 0 1 3.556 0zM19.778 17.778a1.778 1.778 0 1 1-3.556 0 1.778 1.778 0 0 1 3.556 0zM24.222 19.556a1.778 1.778 0 1 0 0-3.556 1.778 1.778 0 0 0 0 3.556z"])',
-        ].join(",")}{
-          opacity: 1 !important;
+        ${CURSOR_PREFIX},
+        ${CURSOR_PREFIX} *,
+        ${CURSOR_PREFIX} :fullscreen,
+        ${CURSOR_PREFIX} :fullscreen *{
+          cursor: none !important;
         }
       `)
       );
+
+      let idleTimer: number | undefined;
+      let switchTimer: number | undefined;
+      let lastX = -1;
+      let lastY = -1;
+      let isMouseDown = false;
+
+      const isTyping = () => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el) return false;
+        return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable;
+      };
+
+      const isHoveringKeepZone = () =>
+        KEEP_SELECTORS.some((sel) => {
+          try {
+            return !!document.querySelector(`${sel}:hover`);
+          } catch {
+            return false;
+          }
+        });
+
+      // 鼠标静止到期：隐藏界面与鼠标指针
+      const enterFullIdle = () => {
+        if (isMouseDown || isTyping() || isHoveringKeepZone()) return;
+        document.documentElement.classList.add(UI_IDLE, CURSOR_IDLE);
+      };
+
+      // 真实移动/点击鼠标：唤醒全部界面与指针
+      const wakeAllByMouse = () => {
+        document.documentElement.classList.remove(UI_IDLE, CURSOR_IDLE);
+        window.clearTimeout(idleTimer);
+        window.clearTimeout(switchTimer);
+        idleTimer = window.setTimeout(enterFullIdle, getDelay());
+      };
+
+      // 键盘/滚轮切换新视频：短暂弹出全部界面，指针维持隐藏状态
+      const onSwitchVideo = () => {
+        document.documentElement.classList.remove(UI_IDLE);
+        window.clearTimeout(switchTimer);
+        switchTimer = window.setTimeout(() => {
+          if (isMouseDown || isTyping()) return;
+          const cursorVisible = !document.documentElement.classList.contains(CURSOR_IDLE);
+          if (cursorVisible && isHoveringKeepZone()) return;
+          document.documentElement.classList.add(UI_IDLE);
+        }, getDelay());
+      };
+
+      const onMouseMove = (e: MouseEvent) => {
+        if (e.clientX === lastX && e.clientY === lastY) return;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        wakeAllByMouse();
+      };
+      const onMouseDown = () => {
+        isMouseDown = true;
+        wakeAllByMouse();
+      };
+      const onMouseUp = () => {
+        isMouseDown = false;
+        window.clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(enterFullIdle, getDelay());
+      };
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (isTyping()) return;
+        if (
+          e.key === "ArrowDown" ||
+          e.key === "ArrowUp" ||
+          e.key === "s" ||
+          e.key === "S" ||
+          e.key === "w" ||
+          e.key === "W"
+        ) {
+          onSwitchVideo();
+        }
+      };
+      const onWheel = () => {
+        if (!isTyping()) onSwitchVideo();
+      };
+      const onFullScreenChange = () => {
+        window.clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(enterFullIdle, getDelay());
+      };
+
+      window.addEventListener("mousemove", onMouseMove, { passive: true });
+      window.addEventListener("mousedown", onMouseDown, { passive: true });
+      window.addEventListener("mouseup", onMouseUp, { passive: true });
+      window.addEventListener("keydown", onKeyDown, { capture: true, passive: true });
+      window.addEventListener("wheel", onWheel, { capture: true, passive: true });
+      document.addEventListener("fullscreenchange", onFullScreenChange);
+
+      idleTimer = window.setTimeout(enterFullIdle, getDelay());
+
+      result.push(() => {
+        window.clearTimeout(idleTimer);
+        window.clearTimeout(switchTimer);
+        window.removeEventListener("mousemove", onMouseMove);
+        window.removeEventListener("mousedown", onMouseDown);
+        window.removeEventListener("mouseup", onMouseUp);
+        window.removeEventListener("keydown", onKeyDown, { capture: true });
+        window.removeEventListener("wheel", onWheel, { capture: true });
+        document.removeEventListener("fullscreenchange", onFullScreenChange);
+        document.documentElement.classList.remove(UI_IDLE, CURSOR_IDLE);
+        delayTime.destory();
+      });
     } else if (mode === "bottomInfoWrap-rightToolBar") {
       // 隐藏底部信息区域和右侧工具栏
       // 左上角搜索框

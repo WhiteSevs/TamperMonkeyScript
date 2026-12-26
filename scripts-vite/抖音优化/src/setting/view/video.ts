@@ -102,6 +102,19 @@ export const PanelVideoConfig: PopsPanelContentConfig = {
                   void 0,
                   "隐藏右侧工具栏、底部信息栏等"
                 ),
+                UISlider(
+                  "沉浸模式-延迟隐藏时间",
+                  "dy-video-fullScreen-mouseEnterShow-delayTime",
+                  3000,
+                  500,
+                  8000,
+                  void 0,
+                  (value) => {
+                    return `${value}ms`;
+                  },
+                  "仅在沉浸模式为【鼠标进入显示】时生效，鼠标静止或切换视频后延迟隐藏界面与指针的时间，单位（ms）",
+                  100
+                ),
                 UISwitch(
                   "监听并关闭【长时间无操作，已暂停播放】弹窗",
                   "dy-video-waitToRemovePauseDialog",
